@@ -3,8 +3,7 @@
     $hh = fn (int $h) => sprintf('%02d.00-%02d.59', $h, $h);
     $tabs = ['kota' => 'Kota', 'asal' => 'Asal', 'menu' => 'Menu', 'perangkat' => 'Perangkat'];
     $deviceName = ['mobile' => 'HP', 'tablet' => 'Tablet', 'desktop' => 'Komputer'];
-    $showNum = $traffic['days'] <= 14;
-    $labelEvery = $traffic['days'] > 14 ? 5 : 1;
+    $yMax = max(4, (int) ceil($traffic['max_hour'] / 4) * 4);
     $delta = $traffic['delta'];
 @endphp
 <section class="pn-card tf" id="traffic">
@@ -37,31 +36,27 @@
     @else
         <div class="tf-body">
             <div class="tf-left">
-                <h3 class="tf-h3">Kunjungan per hari</h3>
-                <div class="tf-bars" style="--n: {{ count($traffic['daily']) }}" role="img" aria-label="Grafik kunjungan per hari, {{ $traffic['days'] }} hari terakhir">
-                    @foreach ($traffic['daily'] as $d)
-                        <span @class(['tf-bar', 'is-today' => $d['is_today'], 'is-zero' => $d['views'] === 0]) title="{{ $d['label'] }}: {{ $d['views'] }} kunjungan, {{ $d['visitors'] }} pengunjung">
-                            @if ($showNum && $d['views'] > 0)<em>{{ $d['views'] }}</em>@endif
-                            <i style="height: {{ $traffic['max_day'] > 0 ? max(3, round($d['views'] / $traffic['max_day'] * 100)) : 3 }}%"></i>
-                        </span>
-                    @endforeach
+                <h3 class="tf-h3">Jam ramai <small>({{ $traffic['tz'] }}, total {{ $traffic['days'] }} hari terakhir)</small></h3>
+                <div class="tf-ch" role="img" aria-label="Grafik kunjungan per jam">
+                    <div class="tf-ch-y" aria-hidden="true">
+                        @foreach ([2, 1, 0] as $t)<span style="bottom: {{ $t * 50 }}%">{{ (int) ($yMax * $t / 2) }}</span>@endforeach
+                    </div>
+                    <div class="tf-ch-a">
+                        <div class="tf-ch-grid" aria-hidden="true"><i></i><i></i><i></i></div>
+                        <div class="tf-ch-bars">
+                            @foreach ($traffic['hour_totals'] as $h => $v)
+                                <span @class(['tf-hr', 'is-peak' => $h === $traffic['peak_hour'], 'is-zero' => $v === 0]) style="--i: {{ $h }}" title="{{ $hh($h) }}: {{ $v }} kunjungan">
+                                    @if ($h === $traffic['peak_hour'])<em style="bottom: calc({{ $v / $yMax * 100 }}% + .2rem)">{{ $v }}</em>@endif
+                                    <i style="height: {{ $v / $yMax * 100 }}%"></i>
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="tf-ch-x" aria-hidden="true">
+                        @foreach (range(0, 23) as $h)<small>@if ($h % 3 === 0){{ sprintf('%02d', $h) }}@endif</small>@endforeach
+                    </div>
                 </div>
-                <div class="tf-xs" style="--n: {{ count($traffic['daily']) }}" aria-hidden="true">
-                    @foreach ($traffic['daily'] as $i => $d)
-                        <small @class(['is-today' => $d['is_today']])>
-                            @if ($traffic['days'] <= 7)<b>{{ $d['dow'] }}</b>@endif
-                            @if ($i % $labelEvery === ($traffic['days'] - 1) % $labelEvery || $d['is_today'])<span>{{ $d['day'] }}</span>@endif
-                        </small>
-                    @endforeach
-                </div>
-
-                <h3 class="tf-h3">Jam ramai <small>({{ $traffic['tz'] }}, total {{ $traffic['days'] }} hari)</small></h3>
-                <div class="tf-hrs" role="img" aria-label="Grafik kunjungan per jam">
-                    @foreach ($traffic['hour_totals'] as $h => $v)
-                        <span @class(['tf-hr', 'is-peak' => $h === $traffic['peak_hour']]) title="{{ $hh($h) }}: {{ $v }} kunjungan"><i style="height: {{ $traffic['max_hour'] > 0 && $v > 0 ? max(6, round($v / $traffic['max_hour'] * 100)) : 3 }}%"></i></span>
-                    @endforeach
-                </div>
-                <div class="tf-hx" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+                <p class="tf-note tf-ch-note">Tinggi batang = jumlah halaman dibuka pada jam itu. Arahkan atau sentuh batang untuk melihat angkanya.</p>
             </div>
 
             <div class="tf-right">

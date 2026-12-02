@@ -3,6 +3,21 @@
 @section('title', $lesson->title)
 
 @section('content')
+    {{-- Tabel materi di HP: tiap baris jadi kartu (judul baris di atas, sisanya "label: isi"), jadi tidak perlu geser ke samping. Inline supaya langsung jalan tanpa build ulang. --}}
+    <style>
+        @media (max-width: 640px) {
+            body .lp-tbl { overflow: visible; border: 0; border-radius: 0; }
+            body .lp-tbl table, body .lp-tbl tbody, body .lp-tbl tr, body .lp-tbl td { display: block; min-width: 0; width: 100%; }
+            body .lp-tbl thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+            body .lp-tbl tbody { display: grid; gap: .7rem; }
+            body .lp-tbl tr { overflow: hidden; border: 1px solid var(--color-graphite-200, #e2e6ec); border-radius: .9rem; background: #fff; }
+            body .lp-tbl td { display: grid; grid-template-columns: minmax(0, 6.2rem) minmax(0, 1fr); gap: .2rem .7rem; padding: .55rem .85rem; border-top: 1px solid var(--color-graphite-100, #edf0f5); text-align: left; overflow-wrap: anywhere; hyphens: none; }
+            body .lp-tbl td::before { content: attr(data-label); font-size: .72rem; font-weight: 800; line-height: 1.6; color: var(--color-graphite-500, #667794); }
+            body .lp-tbl td:first-child { display: block; padding: .6rem .85rem; border-top: 0; background: var(--color-accent-50, #eef4fd); font-weight: 800; color: var(--color-accent-700, #2f58b3); }
+            body .lp-tbl td:first-child::before { display: none; }
+            body .lp-tbl td[data-label=""]::before { content: none; }
+        }
+    </style>
     @php
         $total = $total ?? 1;
         $pos = $pos ?? 1;
@@ -122,7 +137,7 @@
                                 <div class="lp-tbl" tabindex="0">
                                     <table>
                                         <thead><tr>@foreach ($sec['table']['head'] ?? [] as $th)<th scope="col">{{ $th }}</th>@endforeach</tr></thead>
-                                        <tbody>@foreach ($sec['table']['rows'] as $row)<tr>@foreach ($row as $td)<td>{{ $td }}</td>@endforeach</tr>@endforeach</tbody>
+                                        <tbody>@foreach ($sec['table']['rows'] as $row)<tr>@foreach ($row as $ci => $td)<td data-label="{{ $sec['table']['head'][$ci] ?? '' }}">{{ $td }}</td>@endforeach</tr>@endforeach</tbody>
                                     </table>
                                 </div>
                             @endif

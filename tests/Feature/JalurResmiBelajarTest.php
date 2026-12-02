@@ -72,6 +72,27 @@ class JalurResmiBelajarTest extends TestCase
             ->assertSee('data-id="r4JzNI5Po_c"', false);
     }
 
+    public function test_tabel_materi_punya_label_kolom_untuk_tampilan_kartu_di_hp(): void
+    {
+        $course = Course::where('slug', 'jalur-cpns')->firstOrFail();
+        $lesson = $course->lessons()->get()->first(function ($l) {
+            foreach ($l->details['deep']['sections'] ?? [] as $sec) {
+                if (! empty($sec['table']['rows'])) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
+        $this->assertNotNull($lesson, 'tidak ada topik bertabel');
+
+        $this->get(route('learning.lesson', [$course, $lesson->id]))
+            ->assertOk()
+            ->assertSee('data-label="Jumlah soal"', false)
+            ->assertSee('data-label="Cara penilaian"', false)
+            ->assertSee('body .lp-tbl td::before', false);
+    }
+
     public function test_topik_tanpa_video_menautkan_sumber_resmi_bukan_pencarian_youtube(): void
     {
         $course = Course::where('slug', 'jalur-bumn')->firstOrFail();

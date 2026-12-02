@@ -40,7 +40,32 @@ class DashboardController extends Controller
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->distinct()->count('user_id');
 
+        // Komposisi pengguna: Premium (langganan aktif), Tiket (belum Premium tetapi punya tiket simulasi aktif), sisanya Gratis.
+        $premiumIds = Entitlement::where('type', 'subscription')
+            ->whereIn('user_id', User::where('role', 'member')->select('id'))
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->pluck('user_id')->unique();
+        $passes = Entitlement::where('type', 'exam_pass')->where('remaining', '>', 0)
+            ->whereIn('user_id', User::where('role', 'member')->select('id'))
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->get(['user_id', 'reference_id', 'remaining']);
+        $ticketUsers = $passes->pluck('user_id')->unique()->diff($premiumIds)->count();
+        $examNames = ExamType::pluck('name', 'id');
+        $ticketsByType = $passes->groupBy('reference_id')->map(fn ($g, $id) => [
+            'name' => $examNames[$id] ?? 'Simulasi',
+            'users' => $g->pluck('user_id')->unique()->count(),
+            'left' => (int) $g->sum('remaining'),
+        ])->sortByDesc('users')->values()->take(5);
+        $plan = [
+            'free' => max(0, $users - $premiumUsers - $ticketUsers),
+            'ticket' => $ticketUsers,
+            'premium' => $premiumUsers,
+            'left' => (int) $passes->sum('remaining'),
+            'by_type' => $ticketsByType,
+        ];
+
         return view('admin.dashboard', [
+            'plan' => $plan,
             'kpi' => [
                 'users' => $users,
                 'premium_users' => $premiumUsers,

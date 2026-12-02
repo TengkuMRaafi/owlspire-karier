@@ -94,8 +94,9 @@ class TrafficDashboardTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $res = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
 
-        $res->assertSee('Traffic pengunjung')->assertSee('Klik terbanyak per profesi')
-            ->assertSee($career->name)->assertSee('Pekanbaru, Riau')->assertSee('Jepara, Central Java')
+        $res->assertSee('Traffic pengunjung')->assertSee('Jam ramai')->assertSee('Gratis, Tiket')
+            ->assertDontSee('Klik terbanyak per profesi')->assertDontSee('Kunjungan per hari')
+            ->assertSee('Pekanbaru, Riau')->assertSee('Jepara, Central Java')
             ->assertSee('14.00')                  // jam tersibuk menurut WIB, bukan UTC
             ->assertSee('Instagram')->assertSee('Google')
             ->assertSee('Detail profesi')->assertSee('Simulasi ujian')
@@ -112,6 +113,37 @@ class TrafficDashboardTest extends TestCase
             ->assertSee('id="tf-t-menu" class="tf-r" value="menu" checked', false);
         $this->actingAs($admin)->get(route('admin.dashboard', ['tab' => 'ngawur']))->assertOk()
             ->assertSee('id="tf-t-kota" class="tf-r" value="kota" checked', false);
+    }
+
+    public function test_kartu_gratis_tiket_premium_menghitung_komposisi_pengguna(): void
+    {
+        $svc = app(\App\Services\Billing\EntitlementService::class);
+        $type = \App\Models\ExamType::firstOrFail();
+        $base = User::where('role', 'member')->count();
+
+        $premium = User::factory()->create(['role' => 'member']);
+        $svc->grantPremium($premium->id, 30);
+        $ticket = User::factory()->create(['role' => 'member']);
+        $svc->grantExamPass($ticket->id, $type->id);
+        $both = User::factory()->create(['role' => 'member']); // Premium + tiket dihitung Premium saja
+        $svc->grantPremium($both->id, 30);
+        $svc->grantExamPass($both->id, $type->id);
+        User::factory()->create(['role' => 'member']);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $res = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+
+        $res->assertSee('Gratis, Tiket')->assertSee('Tiket aktif per simulasi')->assertSee($type->name)
+            ->assertSee(($base + 4).' pengguna')
+            ->assertSee('4 jatah ujian tersisa'); // 2 tiket x 2 jatah
+    }
+
+    public function test_staf_tidak_melihat_kartu_paket_tetapi_tetap_melihat_klik_profesi(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff']);
+
+        $this->actingAs($staff)->get(route('admin.dashboard'))->assertOk()
+            ->assertDontSee('Gratis, Tiket')->assertSee('Klik terbanyak per profesi');
     }
 
     public function test_dashboard_tanpa_data_dan_rentang_tidak_valid_tetap_aman(): void
