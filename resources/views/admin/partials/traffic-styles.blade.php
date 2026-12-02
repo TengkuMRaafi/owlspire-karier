@@ -90,14 +90,16 @@
     body .ad-dash .tf-r { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     body .ad-dash .tf-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .2rem; padding: .2rem; border-radius: .8rem; background: var(--color-graphite-100, #edf0f5); }
     body .ad-dash .tf-tabs label { display: block; padding: .4rem .2rem; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; border-radius: .6rem; cursor: pointer; font-size: .76rem; font-weight: 700; color: var(--color-graphite-600, #4a5a73); }
-    body .ad-dash .tf-panels { margin-top: .8rem; }
-    body .ad-dash .tf-p { display: none; min-width: 0; }
+    /* Semua panel menumpuk di satu sel grid: tinggi kartu tetap sama di setiap tab (mengikuti panel Kota), tidak melompat saat ganti tab. */
+    body .ad-dash .tf-panels { display: grid; margin-top: .8rem; }
+    body .ad-dash .tf-p { display: flex; flex-direction: column; grid-area: 1 / 1; min-width: 0; visibility: hidden; pointer-events: none; }
+    @media (min-width: 900px) { body .ad-dash .tf-panels { min-height: 25rem; } }
     body .ad-dash #tf-t-kota:checked ~ .tf-tabs label[for="tf-t-kota"],
     body .ad-dash #tf-t-menu:checked ~ .tf-tabs label[for="tf-t-menu"],
     body .ad-dash #tf-t-perangkat:checked ~ .tf-tabs label[for="tf-t-perangkat"] { background: #fff; color: var(--color-accent-700, #2f58b0); box-shadow: 0 1px 3px rgb(31 42 61 / .12); }
     body .ad-dash #tf-t-kota:checked ~ .tf-panels .tf-p-kota,
     body .ad-dash #tf-t-menu:checked ~ .tf-panels .tf-p-menu,
-    body .ad-dash #tf-t-perangkat:checked ~ .tf-panels .tf-p-perangkat { display: block; }
+    body .ad-dash #tf-t-perangkat:checked ~ .tf-panels .tf-p-perangkat { visibility: visible; pointer-events: auto; }
     body .ad-dash .tf-r:focus-visible ~ .tf-tabs label { outline: 0; }
     body .ad-dash .tf-p .tf-rank li { padding: .42rem 0; }
     body .ad-dash .tf-p .tf-note { margin-top: .6rem; }
@@ -115,14 +117,16 @@
     body .ad-dash .tf-rank .bar { grid-column: 2 / 4; height: .35rem; overflow: hidden; border-radius: 999px; background: var(--color-graphite-100, #edf0f5); }
     body .ad-dash .tf-rank .bar i { display: block; height: 100%; width: var(--w, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--color-accent-500, #5b86e0), var(--color-accent-600, #3b6cd4)); }
 
-    /* Kota/kabupaten: tinggi dibatasi 4 baris, sisanya digulir. Pengunjung luar Indonesia: 3 baris, tombol Lihat. */
+    /* Kota/kabupaten: tinggi dibatasi 4 baris, sisanya digulir. Perangkat: 4 baris. Pengunjung luar Indonesia: 2 baris, tombol Lihat. Menu: mengisi tinggi panel lalu digulir. */
     body .ad-dash .tf-scroll { max-height: 12rem; overflow-y: auto; overscroll-behavior: contain; padding-right: .3rem; }
     body .ad-dash .tf-rank.tf-scroll li { height: 3rem; box-sizing: border-box; align-content: center; }
+    body .ad-dash .tf-fill { position: relative; flex: 1 1 auto; min-height: 9rem; }
+    body .ad-dash .tf-fill > .tf-rank { position: absolute; inset: 0; max-height: none; }
     body .ad-dash .tf-scroll:focus-visible { outline: 2px solid var(--color-accent-600, #3b6cd4); outline-offset: 2px; border-radius: .5rem; }
     body .ad-dash .tf-cap b { font-weight: 700; }
     body .ad-dash .tf-h4 { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 .4rem; font-size: .76rem; font-weight: 800; color: var(--color-graphite-700, #34435c); }
     body .ad-dash .tf-pill { padding: .1rem .5rem; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: .64rem; font-weight: 800; }
-    body .ad-dash .tf-fx { display: grid; gap: .35rem; margin: 0 0 .5rem; padding: 0; list-style: none; max-height: 9.6rem; }
+    body .ad-dash .tf-fx { display: grid; gap: .35rem; margin: 0 0 .5rem; padding: 0; list-style: none; max-height: 6.15rem; }
     body .ad-dash .tf-fx li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: .6rem; min-height: 2.9rem; padding: .35rem .6rem; border-radius: .8rem; background: var(--color-graphite-50, #f6f8fb); }
     body .ad-dash .tf-fx .cc { display: grid; place-items: center; height: 1.6rem; border-radius: .45rem; background: #fef3c7; color: #92400e; font-size: .66rem; font-weight: 800; }
     body .ad-dash .tf-fx .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; font-weight: 700; color: var(--color-graphite-800, #1f2a3d); }
@@ -131,7 +135,7 @@
     body .ad-dash .tf-view:hover { background: var(--color-accent-700, #2f58b0); }
 
     /* Jendela rincian pengunjung */
-    body .ad-dash .tf-dlg { width: min(34rem, calc(100vw - 2rem)); max-height: min(36rem, calc(100vh - 2rem)); padding: 1.1rem 1.2rem 1.2rem; border: 0; border-radius: 1.1rem; box-shadow: 0 30px 70px -20px rgb(15 23 42 / .5); color: var(--color-ink, #1b2638); }
+    body .ad-dash .tf-dlg { position: fixed; inset: 0; margin: auto; height: fit-content; overflow: auto; width: min(34rem, calc(100vw - 2rem)); max-height: min(36rem, calc(100vh - 2rem)); padding: 1.1rem 1.2rem 1.2rem; border: 0; border-radius: 1.1rem; box-shadow: 0 30px 70px -20px rgb(15 23 42 / .5); color: var(--color-ink, #1b2638); }
     body .ad-dash .tf-dlg::backdrop { background: rgb(15 23 42 / .5); backdrop-filter: blur(3px); }
     body .ad-dash .tf-dlg-h { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
     body .ad-dash .tf-dlg-h h3 { margin: 0; font-size: 1rem; font-weight: 800; }
