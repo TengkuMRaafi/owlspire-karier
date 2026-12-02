@@ -12,14 +12,15 @@ class PromoBannerTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function payload(array $extra = []): array
+    /** Form harga dan diskon (bagian Pembayaran): semua paket + bagian banner. */
+    private function payload(array $extra = [], ?callable $plans = null): array
     {
-        return array_merge([
-            'learning_open' => '1', 'registration_open' => '1',
-            'chatbot_free_daily' => 3, 'chatbot_premium_daily' => 99, 'interview_free_daily' => 2, 'interview_premium_daily' => 6,
-            'cv_rewrite_free_daily' => 1, 'cv_rewrite_premium_daily' => 4, 'cover_letter_free_daily' => 1, 'cover_letter_premium_daily' => 4,
-            'exam_pass_price' => 15000, 'exam_pass_valid_days' => 30, 'exam_trial_questions' => 7,
-        ], $extra);
+        $rows = \App\Models\Plan::all()->mapWithKeys(fn ($p) => [$p->id => ['price' => $p->price, 'is_active' => 1]])->all();
+        if ($plans) {
+            $rows = $plans($rows);
+        }
+
+        return array_merge(['plans' => $rows, 'promo_present' => '1'], $extra);
     }
 
     public function test_tanpa_diskon_dan_tanpa_pengaturan_manual_banner_tidak_tampil(): void
@@ -31,7 +32,7 @@ class PromoBannerTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
-        $this->actingAs($admin)->put(route('admin.settings.features'), $this->payload([
+        $this->actingAs($admin)->put(route('admin.plans.prices'), $this->payload([
             'promo_enabled' => '1', 'promo_prefix' => 'Hingga', 'promo_number' => '75%', 'promo_suffix' => 'OFF',
             'promo_headline' => 'Diskon Kilat', 'promo_eyebrow' => 'Penawaran terbaik', 'promo_cta' => 'Beli sekarang', 'promo_tone' => 'violet',
         ]))->assertSessionHasNoErrors();
@@ -47,7 +48,7 @@ class PromoBannerTest extends TestCase
     public function test_banner_manual_dimatikan_kembali_ke_otomatis(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($admin)->put(route('admin.settings.features'), $this->payload(['promo_number' => '75%']))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->put(route('admin.plans.prices'), $this->payload(['promo_number' => '75%']))->assertSessionHasNoErrors();
 
         // Kolom terisi tetapi kotak centang mati: tidak ada diskon paket, jadi tidak ada banner.
         auth()->logout();
@@ -62,5 +63,41 @@ class PromoBannerTest extends TestCase
 
         $site->put('promo_banner', ['enabled' => true, 'tone' => 'sunset', 'headline' => 'Diskon Kilat', 'number' => '75%', 'ends_at' => now()->subHour()->toIso8601String()]);
         $this->get('/')->assertOk()->assertDontSee('pb-bar', false);
+    }
+
+    public function test_simpan_diskon_langsung_menampilkan_banner_dengan_angka_yang_sama(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $plan = \App\Models\Plan::where('is_active', true)->where('price', '>', 0)->firstOrFail();
+
+        $res = $this->actingAs($admin)->put(route('admin.plans.prices'), $this->payload([], function (array $rows) use ($plan) {
+            $rows[$plan->id] += ['discount_type' => 'percent', 'discount_value' => 35, 'discount_label' => 'Promo Akhir Tahun'];
+
+            return $rows;
+        }))->assertSessionHasNoErrors();
+        $res->assertSessionHas('status', fn ($m) => str_contains($m, 'Banner promo sudah tampil'));
+
+        auth()->logout();
+        $this->get('/')->assertOk()->assertSee('pb-bar', false)->assertSee('Promo Akhir Tahun')->assertSee('35%');
+    }
+
+    public function test_banner_tidak_tampil_di_halaman_harga(): void
+    {
+        $plan = \App\Models\Plan::where('is_active', true)->where('price', '>', 0)->firstOrFail();
+        $plan->update(['discount_type' => 'percent', 'discount_value' => 20]);
+
+        $this->get('/')->assertOk()->assertSee('pb-bar', false);
+        $this->get(route('billing.index'))->assertOk()->assertDontSee('data-promo-bar', false);
+    }
+
+    public function test_form_diskon_tanpa_bagian_banner_tidak_menghapus_banner_manual(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        app(SiteSettings::class)->put('promo_banner', ['enabled' => true, 'tone' => 'violet', 'headline' => 'Diskon Kilat', 'number' => '75%']);
+
+        $rows = \App\Models\Plan::all()->mapWithKeys(fn ($p) => [$p->id => ['price' => $p->price, 'is_active' => 1]])->all();
+        $this->actingAs($admin)->put(route('admin.plans.prices'), ['plans' => $rows])->assertSessionHasNoErrors();
+
+        $this->assertSame('75%', app(SiteSettings::class)->promoBanner()['number']);
     }
 }

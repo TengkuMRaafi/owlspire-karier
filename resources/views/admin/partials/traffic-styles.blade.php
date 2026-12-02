@@ -65,9 +65,9 @@
 
     /* Kartu Gratis / Tiket / Premium */
     body .ad-dash .pc { min-width: 0; overflow: hidden; }
-    body .ad-dash .pc-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
-    body .ad-dash .pc-tile { min-width: 0; padding: .7rem .75rem; border-radius: .9rem; background: var(--color-graphite-50, #f6f8fb); }
-    body .ad-dash .pc-lb { display: flex; align-items: center; gap: .4rem; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--color-graphite-500, #667794); }
+    body .ad-dash .pc-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+    body .ad-dash .pc-tile { min-width: 0; overflow: hidden; padding: .65rem .6rem; border-radius: .9rem; background: var(--color-graphite-50, #f6f8fb); }
+    body .ad-dash .pc-lb { display: flex; align-items: center; gap: .3rem; min-width: 0; font-size: .64rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--color-graphite-500, #667794); }
     body .ad-dash .pc-lb .dot { flex: none; width: .6rem; height: .6rem; border-radius: 50%; }
     body .ad-dash .pc-tile b { display: block; margin-top: .3rem; font-size: 1.7rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-ink, #1b2638); }
     body .ad-dash .pc-tile small { display: block; margin-top: .1rem; font-size: .68rem; font-weight: 600; color: var(--color-graphite-500, #667794); }

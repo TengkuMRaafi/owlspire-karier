@@ -207,7 +207,7 @@
                         <form method="POST" action="{{ route('admin.plans.prices') }}" class="ad-st-prices">
                             @csrf @method('PUT')
                             <h3 class="ac-set-sub">Atur harga dan diskon</h3>
-                            <p class="ad-hint">Pilih jenis diskon di bawah tiap paket untuk mengaktifkannya. Selama rentang waktunya, harga coret dan harga baru muncul di halaman Harga, dan spanduk promo tampil di seluruh situs.</p>
+                            <p class="ad-hint">Pilih jenis diskon di bawah tiap paket untuk mengaktifkannya. Selama rentang waktunya, harga coret dan harga baru muncul di halaman Harga, dan banner promo otomatis tampil di situs.</p>
                             @php $fmtAt = fn ($d) => $d?->copy()->timezone(config('platform.promo.timezone', 'Asia/Jakarta'))->format('Y-m-d\TH:i'); @endphp
                             @foreach ($plans as $p)
                                 @php $k = "plans.{$p->id}."; @endphp
@@ -261,6 +261,143 @@
                                     </div>
                                 </div>
                             @endforeach
+                            <h3 class="ac-set-sub">Banner promo</h3>
+                                <p class="ad-hint">Banner otomatis mengikuti diskon di atas: begitu kamu menyimpan dan diskonnya berjalan, banner langsung tampil di situs dengan angka yang sama. Centang kotak di bawah hanya bila ingin mengubah teks, warna, atau tautannya sendiri.</p>
+                                <input type="hidden" name="promo_present" value="1">
+                            @php
+                                $pbn = $site->promoBanner();
+                                $autoP = app(\App\Services\Billing\Promo::class)->current();
+                                $pbOn = (bool) (session()->hasOldInput() ? old('promo_enabled') : $pbn['enabled']);
+                                $pbTone = old('promo_tone', $pbn['tone']);
+                                $pbFb = [
+                                    'eyebrow' => 'Penawaran terbaik', 'headline' => $autoP['label'] ?? 'Diskon spesial',
+                                    'prefix' => ($autoP['multiple'] ?? false) ? 'Hingga' : '', 'number' => $autoP ? $autoP['percent'].'%' : '50%',
+                                    'suffix' => 'OFF', 'cta' => 'Ambil diskon',
+                                ];
+                                $pbVal = fn (string $k) => (string) old('promo_'.$k, $pbn[$k]);
+                                $pbShow = fn (string $k) => ($pbOn && $pbVal($k) !== '') ? $pbVal($k) : $pbFb[$k];
+                                // warna: [nama, dasar, warna 1, warna 2] (sama dengan warna banner di situs)
+                                $pbTones = [
+                                    'sunset' => ['Sunset', '#1b1038', '#ff9f1c', '#ff3d77'],
+                                    'violet' => ['Violet', '#0d1236', '#8b5cf6', '#ec4899'],
+                                    'emerald' => ['Emerald', '#04231f', '#14b8a6', '#84cc16'],
+                                    'ocean' => ['Ocean', '#06182f', '#38bdf8', '#6366f1'],
+                                    'gold' => ['Gold', '#1c1206', '#fbbf24', '#f97316'],
+                                    'crimson' => ['Crimson', '#2b0711', '#f87171', '#be123c'],
+                                ];
+                            @endphp
+                            <div class="pv @unless ($pbOn) is-auto @endunless" data-pvroot
+                                 data-fb-eyebrow="{{ $pbFb['eyebrow'] }}" data-fb-headline="{{ $pbFb['headline'] }}" data-fb-prefix="{{ $pbFb['prefix'] }}"
+                                 data-fb-number="{{ $pbFb['number'] }}" data-fb-suffix="{{ $pbFb['suffix'] }}" data-fb-cta="{{ $pbFb['cta'] }}" data-has-auto="{{ $autoP ? 1 : 0 }}">
+                                <div class="pv-top">
+                                    <label class="au-remember"><input type="checkbox" name="promo_enabled" value="1" @checked($pbOn)> Ubah isi banner sendiri (opsional)</label>
+                                    <span class="pv-state" data-pv-state></span>
+                                </div>
+
+                                <div class="pv-stage">
+                                    @include('partials.promo-bar', ['inset' => true, 'promoPreview' => [
+                                        'tone' => $pbOn ? $pbTone : 'sunset', 'key' => 'preview', 'url' => '#',
+                                        'eyebrow' => $pbShow('eyebrow'), 'headline' => $pbShow('headline'), 'prefix' => $pbShow('prefix'),
+                                        'number' => $pbShow('number'), 'suffix' => $pbShow('suffix'), 'cta' => $pbShow('cta'), 'ends_at' => null,
+                                    ]])
+                                    <p class="pv-cap">Pratinjau langsung, ikut berubah saat kamu mengetik. Di layar HP banner lebih ringkas.</p>
+                                </div>
+
+                                <div class="pv-fields">
+                                    <fieldset class="pv-tones">
+                                        <legend>Warna</legend>
+                                        @foreach ($pbTones as $key => [$name, $base, $c1, $c2])
+                                            <label class="pv-tone">
+                                                <input type="radio" name="promo_tone" value="{{ $key }}" @checked($pbTone === $key)>
+                                                <span class="pv-sw" style="--s0: {{ $base }}; --s1: {{ $c1 }}; --s2: {{ $c2 }}" aria-hidden="true"></span>
+                                                {{ $name }}
+                                            </label>
+                                        @endforeach
+                                    </fieldset>
+
+                                    <div>
+                                        <p class="pv-grp">Teks</p>
+                                        <div class="pv-grid">
+                                            <div class="ui-field is-wide"><label for="promo_headline">Teks utama</label><input id="promo_headline" name="promo_headline" maxlength="40" value="{{ old('promo_headline', $pbn['headline']) }}" class="ui-input" placeholder="{{ $pbFb['headline'] }}"></div>
+                                            <div class="ui-field"><label for="promo_cta">Label tombol</label><input id="promo_cta" name="promo_cta" maxlength="24" value="{{ old('promo_cta', $pbn['cta']) }}" class="ui-input" placeholder="{{ $pbFb['cta'] }}"></div>
+                                            <div class="ui-field is-full"><label for="promo_eyebrow">Teks kecil di atas judul</label><input id="promo_eyebrow" name="promo_eyebrow" maxlength="30" value="{{ old('promo_eyebrow', $pbn['eyebrow']) }}" class="ui-input" placeholder="{{ $pbFb['eyebrow'] }}"></div>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <p class="pv-grp">Angka besar</p>
+                                        <div class="pv-grid">
+                                            <div class="ui-field"><label for="promo_prefix">Awalan</label><input id="promo_prefix" name="promo_prefix" maxlength="12" value="{{ old('promo_prefix', $pbn['prefix']) }}" class="ui-input" placeholder="Hingga"></div>
+                                            <div class="ui-field"><label for="promo_number">Angka</label><input id="promo_number" name="promo_number" maxlength="12" value="{{ old('promo_number', $pbn['number']) }}" class="ui-input" placeholder="75%"></div>
+                                            <div class="ui-field"><label for="promo_suffix">Akhiran</label><input id="promo_suffix" name="promo_suffix" maxlength="12" value="{{ old('promo_suffix', $pbn['suffix']) }}" class="ui-input" placeholder="OFF"></div>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <p class="pv-grp">Tujuan dan waktu</p>
+                                        <div class="pv-grid">
+                                            <div class="ui-field is-wide"><label for="promo_url">Tautan saat diklik</label><input id="promo_url" type="url" name="promo_url" value="{{ old('promo_url', $pbn['url']) }}" class="ui-input" placeholder="kosong = halaman Harga"></div>
+                                            <div class="ui-field"><label for="promo_ends_at">Berakhir pada</label><input id="promo_ends_at" type="datetime-local" name="promo_ends_at" value="{{ old('promo_ends_at', $pbn['ends_at'] ? \Illuminate\Support\Carbon::parse($pbn['ends_at'])->timezone(config('platform.promo.timezone', 'Asia/Jakarta'))->format('Y-m-d\TH:i') : '') }}" class="ui-input"></div>
+                                        </div>
+                                    </div>
+
+                                    <p class="pv-note">Kolom yang dikosongkan memakai isi otomatis dari diskon paket. Tanpa waktu berakhir, banner tampil sampai kotak "Ubah isi banner sendiri" dimatikan. Pengunjung tidak bisa menutupnya.</p>
+                                </div>
+                            </div>
+                            <script>(function () {
+                                var root = document.querySelector('[data-pvroot]'); if (!root) return;
+                                var q = function (s) { return root.querySelector(s); };
+                                var bar = q('.pb-bar'), on = q('[name=promo_enabled]'), state = q('[data-pv-state]'), fb = root.dataset;
+                                var form = root.closest('form');
+                                // Angka otomatis dihitung dari isian diskon semua paket di form ini (paket yang ikut harga 3 bulan dilewati, nilainya sama dengan paket 3 bulan).
+                                function syncAuto() {
+                                    var best = null, pcts = {}, now = Date.now();
+                                    form.querySelectorAll('[data-disc-form]').forEach(function (f) {
+                                        var fol = f.querySelector('[name$="[follow_quarter]"]');
+                                        if (fol && fol.checked) return;
+                                        var t = f.querySelector('[name$="[discount_type]"]'), v = Number((f.querySelector('[data-disc-value]') || {}).value) || 0,
+                                            p = Number((f.querySelector('[data-disc-price]') || {}).value) || 0;
+                                        var st = f.querySelector('[name$="[discount_starts_at]"]'), en = f.querySelector('[name$="[discount_ends_at]"]');
+                                        if (!t || !t.value || v <= 0 || p <= 0) return;
+                                        if (st && st.value && new Date(st.value).getTime() > now) return;
+                                        if (en && en.value && new Date(en.value).getTime() < now) return;
+                                        var cut = t.value === 'percent' ? Math.floor(p * Math.min(v, 100) / 100) : v;
+                                        cut = Math.max(0, Math.min(cut, p - 1000));
+                                        var pct = Math.floor(cut / p * 100);
+                                        if (pct <= 0) return;
+                                        pcts[pct] = 1;
+                                        if (!best || pct > best.pct) { var lb = f.querySelector('[name$="[discount_label]"]'); best = { pct: pct, label: lb ? lb.value.trim() : '' }; }
+                                    });
+                                    fb.hasAuto = best ? '1' : '0';
+                                    fb.fbNumber = best ? best.pct + '%' : '50%';
+                                    fb.fbHeadline = best ? (best.label || 'Diskon Premium') : 'Diskon spesial';
+                                    fb.fbPrefix = best && Object.keys(pcts).length > 1 ? 'Hingga' : '';
+                                }
+                                var val = function (n) { var e = q('[name=promo_' + n + ']'); return e ? e.value.trim() : ''; };
+                                var pick = function (n) { return (on.checked && val(n)) || fb['fb' + n.charAt(0).toUpperCase() + n.slice(1)] || ''; };
+                                var put = function (k, t) { var e = q('[data-pv=' + k + ']'); if (e) e.textContent = t; };
+                                var hide = function (k, h) { var e = q('[data-pv=' + k + ']'); if (e) e.hidden = h; };
+                                function left() {
+                                    var v = on.checked ? val('ends_at') : '', ms = v ? new Date(v).getTime() - Date.now() : 0;
+                                    if (!(ms > 0)) { hide('left', true); return; }
+                                    var m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+                                    put('left-t', d > 0 ? d + ' hari ' + h + ' jam' : (h > 0 ? h + ' jam ' + (m % 60) + ' menit' : (m % 60) + ' menit'));
+                                    hide('left', false);
+                                }
+                                function render() {
+                                    syncAuto();
+                                    var manual = on.checked, tone = q('[name=promo_tone]:checked');
+                                    root.classList.toggle('is-auto', !manual);
+                                    bar.dataset.tone = manual && tone ? tone.value : 'sunset';
+                                    ['eyebrow', 'headline', 'cta', 'prefix', 'number', 'suffix'].forEach(function (k) { put(k, pick(k)); });
+                                    hide('prefix', !pick('prefix')); hide('suffix', !pick('suffix')); hide('off', !pick('number'));
+                                    left();
+                                    state.classList.toggle('is-manual', manual);
+                                    state.textContent = manual ? 'Diubah sendiri: ini yang tampil di situs'
+                                        : (fb.hasAuto === '1' ? 'Otomatis dari diskon yang kamu atur di atas' : 'Otomatis: belum ada diskon berjalan, banner belum tampil');
+                                }
+                                ['input', 'change'].forEach(function (ev) { form.addEventListener(ev, render); }); render();
+                            })();</script>
                             <div class="ac-set-foot">
                                 <button class="btn-primary" type="submit">Simpan harga dan diskon</button>
                                 <a href="{{ route('admin.plans.benefits') }}" class="btn-outline">Ubah keuntungan Premium</a>
@@ -302,116 +439,6 @@
                             <div class="ui-field"><label for="exam_pass_valid_days">Masa berlaku tiket (hari)</label><input id="exam_pass_valid_days" type="number" min="0" name="exam_pass_valid_days" value="{{ old('exam_pass_valid_days', config('platform.exam.pass_valid_days')) }}" class="ui-input" placeholder="kosong = selamanya"></div>
                             <div class="ui-field"><label for="exam_trial_questions">Soal coba per segmen</label><input id="exam_trial_questions" type="number" min="1" max="50" name="exam_trial_questions" value="{{ old('exam_trial_questions', config('platform.exam.trial_questions_per_segment')) }}" class="ui-input" required></div>
                         </div>
-
-                        <h3 class="ac-set-sub">Banner promo</h3>
-                        @php
-                            $pbn = $site->promoBanner();
-                            $autoP = app(\App\Services\Billing\Promo::class)->current();
-                            $pbOn = (bool) (session()->hasOldInput() ? old('promo_enabled') : $pbn['enabled']);
-                            $pbTone = old('promo_tone', $pbn['tone']);
-                            $pbFb = [
-                                'eyebrow' => 'Penawaran terbaik', 'headline' => $autoP['label'] ?? 'Diskon spesial',
-                                'prefix' => ($autoP['multiple'] ?? false) ? 'Hingga' : '', 'number' => $autoP ? $autoP['percent'].'%' : '50%',
-                                'suffix' => 'OFF', 'cta' => 'Ambil diskon',
-                            ];
-                            $pbVal = fn (string $k) => (string) old('promo_'.$k, $pbn[$k]);
-                            $pbShow = fn (string $k) => ($pbOn && $pbVal($k) !== '') ? $pbVal($k) : $pbFb[$k];
-                            // warna: [nama, dasar, warna 1, warna 2] (sama dengan warna banner di situs)
-                            $pbTones = [
-                                'sunset' => ['Sunset', '#1b1038', '#ff9f1c', '#ff3d77'],
-                                'violet' => ['Violet', '#0d1236', '#8b5cf6', '#ec4899'],
-                                'emerald' => ['Emerald', '#04231f', '#14b8a6', '#84cc16'],
-                                'ocean' => ['Ocean', '#06182f', '#38bdf8', '#6366f1'],
-                                'gold' => ['Gold', '#1c1206', '#fbbf24', '#f97316'],
-                                'crimson' => ['Crimson', '#2b0711', '#f87171', '#be123c'],
-                            ];
-                        @endphp
-                        <div class="pv @unless ($pbOn) is-auto @endunless" data-pvroot
-                             data-fb-eyebrow="{{ $pbFb['eyebrow'] }}" data-fb-headline="{{ $pbFb['headline'] }}" data-fb-prefix="{{ $pbFb['prefix'] }}"
-                             data-fb-number="{{ $pbFb['number'] }}" data-fb-suffix="{{ $pbFb['suffix'] }}" data-fb-cta="{{ $pbFb['cta'] }}" data-has-auto="{{ $autoP ? 1 : 0 }}">
-                            <div class="pv-top">
-                                <label class="au-remember"><input type="checkbox" name="promo_enabled" value="1" @checked($pbOn)> Isi banner sendiri</label>
-                                <span class="pv-state" data-pv-state></span>
-                            </div>
-
-                            <div class="pv-stage">
-                                @include('partials.promo-bar', ['inset' => true, 'promoPreview' => [
-                                    'tone' => $pbOn ? $pbTone : 'sunset', 'key' => 'preview', 'url' => '#',
-                                    'eyebrow' => $pbShow('eyebrow'), 'headline' => $pbShow('headline'), 'prefix' => $pbShow('prefix'),
-                                    'number' => $pbShow('number'), 'suffix' => $pbShow('suffix'), 'cta' => $pbShow('cta'), 'ends_at' => null,
-                                ]])
-                                <p class="pv-cap">Pratinjau langsung, ikut berubah saat kamu mengetik. Di layar HP banner lebih ringkas.</p>
-                            </div>
-
-                            <div class="pv-fields">
-                                <fieldset class="pv-tones">
-                                    <legend>Warna</legend>
-                                    @foreach ($pbTones as $key => [$name, $base, $c1, $c2])
-                                        <label class="pv-tone">
-                                            <input type="radio" name="promo_tone" value="{{ $key }}" @checked($pbTone === $key)>
-                                            <span class="pv-sw" style="--s0: {{ $base }}; --s1: {{ $c1 }}; --s2: {{ $c2 }}" aria-hidden="true"></span>
-                                            {{ $name }}
-                                        </label>
-                                    @endforeach
-                                </fieldset>
-
-                                <div>
-                                    <p class="pv-grp">Teks</p>
-                                    <div class="pv-grid">
-                                        <div class="ui-field is-wide"><label for="promo_headline">Teks utama</label><input id="promo_headline" name="promo_headline" maxlength="40" value="{{ old('promo_headline', $pbn['headline']) }}" class="ui-input" placeholder="{{ $pbFb['headline'] }}"></div>
-                                        <div class="ui-field"><label for="promo_cta">Label tombol</label><input id="promo_cta" name="promo_cta" maxlength="24" value="{{ old('promo_cta', $pbn['cta']) }}" class="ui-input" placeholder="{{ $pbFb['cta'] }}"></div>
-                                        <div class="ui-field is-full"><label for="promo_eyebrow">Teks kecil di atas judul</label><input id="promo_eyebrow" name="promo_eyebrow" maxlength="30" value="{{ old('promo_eyebrow', $pbn['eyebrow']) }}" class="ui-input" placeholder="{{ $pbFb['eyebrow'] }}"></div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <p class="pv-grp">Angka besar</p>
-                                    <div class="pv-grid">
-                                        <div class="ui-field"><label for="promo_prefix">Awalan</label><input id="promo_prefix" name="promo_prefix" maxlength="12" value="{{ old('promo_prefix', $pbn['prefix']) }}" class="ui-input" placeholder="Hingga"></div>
-                                        <div class="ui-field"><label for="promo_number">Angka</label><input id="promo_number" name="promo_number" maxlength="12" value="{{ old('promo_number', $pbn['number']) }}" class="ui-input" placeholder="75%"></div>
-                                        <div class="ui-field"><label for="promo_suffix">Akhiran</label><input id="promo_suffix" name="promo_suffix" maxlength="12" value="{{ old('promo_suffix', $pbn['suffix']) }}" class="ui-input" placeholder="OFF"></div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <p class="pv-grp">Tujuan dan waktu</p>
-                                    <div class="pv-grid">
-                                        <div class="ui-field is-wide"><label for="promo_url">Tautan saat diklik</label><input id="promo_url" type="url" name="promo_url" value="{{ old('promo_url', $pbn['url']) }}" class="ui-input" placeholder="kosong = halaman Harga"></div>
-                                        <div class="ui-field"><label for="promo_ends_at">Berakhir pada</label><input id="promo_ends_at" type="datetime-local" name="promo_ends_at" value="{{ old('promo_ends_at', $pbn['ends_at'] ? \Illuminate\Support\Carbon::parse($pbn['ends_at'])->timezone(config('platform.promo.timezone', 'Asia/Jakarta'))->format('Y-m-d\TH:i') : '') }}" class="ui-input"></div>
-                                    </div>
-                                </div>
-
-                                <p class="pv-note">Kolom yang dikosongkan memakai isi otomatis dari diskon paket. Tanpa waktu berakhir, banner tampil sampai kotak "Isi banner sendiri" dimatikan. Pengunjung tidak bisa menutupnya.</p>
-                            </div>
-                        </div>
-                        <script>(function () {
-                            var root = document.querySelector('[data-pvroot]'); if (!root) return;
-                            var q = function (s) { return root.querySelector(s); };
-                            var bar = q('.pb-bar'), on = q('[name=promo_enabled]'), state = q('[data-pv-state]'), fb = root.dataset;
-                            var val = function (n) { var e = q('[name=promo_' + n + ']'); return e ? e.value.trim() : ''; };
-                            var pick = function (n) { return (on.checked && val(n)) || fb['fb' + n.charAt(0).toUpperCase() + n.slice(1)] || ''; };
-                            var put = function (k, t) { var e = q('[data-pv=' + k + ']'); if (e) e.textContent = t; };
-                            var hide = function (k, h) { var e = q('[data-pv=' + k + ']'); if (e) e.hidden = h; };
-                            function left() {
-                                var v = on.checked ? val('ends_at') : '', ms = v ? new Date(v).getTime() - Date.now() : 0;
-                                if (!(ms > 0)) { hide('left', true); return; }
-                                var m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
-                                put('left-t', d > 0 ? d + ' hari ' + h + ' jam' : (h > 0 ? h + ' jam ' + (m % 60) + ' menit' : (m % 60) + ' menit'));
-                                hide('left', false);
-                            }
-                            function render() {
-                                var manual = on.checked, tone = q('[name=promo_tone]:checked');
-                                root.classList.toggle('is-auto', !manual);
-                                bar.dataset.tone = manual && tone ? tone.value : 'sunset';
-                                ['eyebrow', 'headline', 'cta', 'prefix', 'number', 'suffix'].forEach(function (k) { put(k, pick(k)); });
-                                hide('prefix', !pick('prefix')); hide('suffix', !pick('suffix')); hide('off', !pick('number'));
-                                left();
-                                state.classList.toggle('is-manual', manual);
-                                state.textContent = manual ? 'Isi sendiri: ini yang tampil di situs'
-                                    : (fb.hasAuto === '1' ? 'Otomatis dari diskon paket yang berjalan' : 'Otomatis: belum ada diskon berjalan, banner tidak tampil');
-                            }
-                            root.addEventListener('input', render); root.addEventListener('change', render); render();
-                        })();</script>
 
                         <h3 class="ac-set-sub">Pengumuman</h3>
                         <label class="au-remember"><input type="checkbox" name="announcement_enabled" value="1" @checked($ann['enabled'])> Tampilkan spanduk pengumuman di atas halaman</label>

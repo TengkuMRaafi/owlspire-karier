@@ -162,4 +162,20 @@ class SiteSettings
             'ends_at' => $t('ends_at') !== '' ? $t('ends_at') : null,
         ];
     }
+
+    /** Simpan banner promo manual (dari form harga dan diskon). Kolom kosong berarti memakai isi otomatis dari diskon. */
+    public function savePromoBanner(array $d, bool $enabled): void
+    {
+        $t = fn (string $k): string => trim((string) ($d['promo_'.$k] ?? ''));
+
+        $this->put('promo_banner', [
+            'enabled' => $enabled, 'tone' => $d['promo_tone'] ?? 'sunset',
+            'eyebrow' => $t('eyebrow'), 'headline' => $t('headline'), 'prefix' => $t('prefix'),
+            'number' => $t('number'), 'suffix' => $t('suffix'), 'cta' => $t('cta'),
+            'url' => filled($d['promo_url'] ?? null) ? $d['promo_url'] : null,
+            'ends_at' => filled($d['promo_ends_at'] ?? null)
+                ? \Illuminate\Support\Carbon::parse($d['promo_ends_at'], config('platform.promo.timezone', 'Asia/Jakarta'))->utc()->toIso8601String()
+                : null,
+        ]);
+    }
 }

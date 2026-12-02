@@ -38,7 +38,7 @@ class Promo
             'plan' => $best,
             'percent' => $best->discountPercent(),
             'saving' => $best->discountAmount(),
-            'multiple' => $plans->count() > 1,
+            'multiple' => $plans->map(fn (Plan $p) => $p->discountPercent())->unique()->count() > 1, // "Hingga" hanya bila persennya berbeda antar paket
             'label' => $best->discount_label ?: 'Diskon Premium',
             'starts_at' => $best->discount_starts_at?->copy()->timezone($tz),
             'ends_at' => $best->discount_ends_at?->copy()->timezone($tz),

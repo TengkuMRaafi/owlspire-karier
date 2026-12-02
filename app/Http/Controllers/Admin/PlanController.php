@@ -121,6 +121,10 @@ class PlanController extends Controller
             'plans.*.discount_label' => ['nullable', 'string', 'max:60'],
             'plans.*.discount_starts_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
             'plans.*.discount_ends_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'promo_eyebrow' => ['nullable', 'string', 'max:30'], 'promo_headline' => ['nullable', 'string', 'max:40'],
+            'promo_prefix' => ['nullable', 'string', 'max:12'], 'promo_number' => ['nullable', 'string', 'max:12'],
+            'promo_suffix' => ['nullable', 'string', 'max:12'], 'promo_cta' => ['nullable', 'string', 'max:24'],
+            'promo_tone' => ['nullable', 'in:sunset,violet,emerald,ocean,gold,crimson'], 'promo_url' => ['nullable', 'url', 'max:255'], 'promo_ends_at' => ['nullable', 'date'],
         ], [
             'plans.*.discount_starts_at.date_format' => 'Pilih tanggal dan jam mulai dari kalender.',
             'plans.*.discount_ends_at.date_format' => 'Pilih tanggal dan jam berakhir dari kalender.',
@@ -152,13 +156,20 @@ class PlanController extends Controller
         // Harga dan diskon paket 6 bulan ikut paket 3 bulan yang baru disimpan.
         Plan::syncFollowers();
 
+        // Banner promo ikut tersimpan dari form yang sama (hanya bila bagian banner ada di form). Isi otomatis datang dari diskon di atas.
+        if ($request->has('promo_present')) {
+            app(SiteSettings::class)->savePromoBanner($data, $request->boolean('promo_enabled'));
+        }
+
         foreach (Plan::all() as $plan) {
             if (isset($data['plans'][$plan->id])) {
                 Audit::log('settings.plan', $plan, ['after' => ['price' => $plan->price, 'active' => $plan->is_active, 'follow_quarter' => $plan->follow_quarter]]);
             }
         }
 
-        return redirect()->to(route('admin.settings').'#pembayaran')->with('status', 'Harga dan diskon paket disimpan. Berlaku untuk pesanan berikutnya.');
+        $live = app(\App\Services\Billing\Promo::class)->banner() !== null;
+
+        return redirect()->to(route('admin.settings').'#pembayaran')->with('status', 'Harga dan diskon paket disimpan. Berlaku untuk pesanan berikutnya.'.($live ? ' Banner promo sudah tampil di situs.' : ''));
     }
 
     public function benefits()

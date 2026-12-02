@@ -3,18 +3,15 @@ import './picker.js';
 
 // Dropdown kustom. Dropdown di dalam daftar langsung (data-live-form) dan pencarian Karier
 // (data-career-search) sudah dikelola skripnya sendiri, jadi dilewati di sini.
-// Posisi panel dropdown: selalu fixed, dihitung dari tombolnya. Lebar pas dengan tombol (di desktop melebar bila teks panjang,
-// maksimal 22rem; di HP selalu sama dengan tombol), tidak pernah keluar layar, membuka ke atas bila ruang di bawah kurang, dan tinggi menyesuaikan sisa ruang.
+// Posisi panel dropdown: selalu fixed, dihitung dari tombolnya. Lebar selalu sama dengan tombol (HP maupun PC), tidak pernah keluar layar, membuka ke atas bila ruang di bawah kurang, dan tinggi menyesuaikan sisa ruang.
 const ddPlace = (btn, list) => {
     const m = 8; const gap = 6;
     const r = btn.getBoundingClientRect();
     const vw = document.documentElement.clientWidth; const vh = window.innerHeight;
-    // HP (<= 640px): panel selalu persis selebar tombolnya, teks panjang turun baris. Desktop boleh melebar sampai 22rem.
-    const phone = vw <= 640;
+    // Semua layar (HP dan PC): panel selalu persis selebar tombolnya, teks panjang turun baris.
     Object.assign(list.style, {
         position: 'fixed', right: 'auto', bottom: 'auto', top: '0px', left: '0px',
-        width: phone ? r.width + 'px' : 'max-content', minWidth: r.width + 'px',
-        maxWidth: phone ? r.width + 'px' : Math.min(vw - m * 2, Math.max(r.width, 352)) + 'px', maxHeight: '',
+        width: r.width + 'px', minWidth: r.width + 'px', maxWidth: r.width + 'px', maxHeight: '',
     });
     const w = list.offsetWidth;
     const natural = list.scrollHeight + 2;

@@ -29,10 +29,6 @@ class SiteSettingsController extends Controller
             'announcement_tone' => ['nullable', 'in:info,warning,success'],
             'announcement_url' => ['nullable', 'url', 'max:255'],
             'announcement_url_label' => ['nullable', 'string', 'max:40'],
-            'promo_eyebrow' => ['nullable', 'string', 'max:30'], 'promo_headline' => ['nullable', 'string', 'max:40'],
-            'promo_prefix' => ['nullable', 'string', 'max:12'], 'promo_number' => ['nullable', 'string', 'max:12'],
-            'promo_suffix' => ['nullable', 'string', 'max:12'], 'promo_cta' => ['nullable', 'string', 'max:24'],
-            'promo_tone' => ['nullable', 'in:sunset,violet,emerald,ocean,gold,crimson'], 'promo_url' => ['nullable', 'url', 'max:255'], 'promo_ends_at' => ['nullable', 'date'],
         ]);
 
         $before = $this->settings->all();
@@ -56,20 +52,9 @@ class SiteSettingsController extends Controller
             'tone' => $data['announcement_tone'] ?? 'info', 'url' => $data['announcement_url'] ?? null, 'url_label' => $data['announcement_url_label'] ?? null,
         ]);
 
-        $this->settings->put('promo_banner', [
-            'enabled' => $request->boolean('promo_enabled'), 'tone' => $data['promo_tone'] ?? 'sunset',
-            'eyebrow' => trim((string) ($data['promo_eyebrow'] ?? '')), 'headline' => trim((string) ($data['promo_headline'] ?? '')),
-            'prefix' => trim((string) ($data['promo_prefix'] ?? '')), 'number' => trim((string) ($data['promo_number'] ?? '')),
-            'suffix' => trim((string) ($data['promo_suffix'] ?? '')), 'cta' => trim((string) ($data['promo_cta'] ?? '')),
-            'url' => $data['promo_url'] ?? null,
-            'ends_at' => filled($data['promo_ends_at'] ?? null)
-                ? \Illuminate\Support\Carbon::parse($data['promo_ends_at'], config('platform.promo.timezone', 'Asia/Jakarta'))->utc()->toIso8601String()
-                : null,
-        ]);
-
         Audit::log('settings.features', null, [
             'maintenance' => $request->boolean('maintenance_enabled'), 'registration_open' => $request->boolean('registration_open'),
-            'learning_open' => $request->boolean('learning_open'), 'announcement' => $request->boolean('announcement_enabled'), 'promo_banner' => $request->boolean('promo_enabled'),
+            'learning_open' => $request->boolean('learning_open'), 'announcement' => $request->boolean('announcement_enabled'),
             'changed_before' => array_keys($before),
         ]);
 

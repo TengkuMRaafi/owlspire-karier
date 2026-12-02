@@ -11,6 +11,10 @@
     $pb = $pv ?: ($pbHide ? null : app(\App\Services\Billing\Promo::class)->banner());
 @endphp
 @if ($pb)
+    @unless ($pv)
+        {{-- Banner tidak tampil di halaman Harga (billing.*) dan tertahan selama intro landing page masih terbuka. --}}
+        <style>html.intro-lock .pb-bar:not(.is-inset) { display: none; }</style>
+    @endunless
     <div @class(['pb-bar', 'is-inset' => ! empty($inset)]) role="region" aria-label="{{ $pv ? 'Pratinjau banner promo' : 'Promo Premium' }}" data-tone="{{ $pb['tone'] }}" @unless ($pv) data-promo-bar data-promo-key="{{ $pb['key'] }}" @endunless>
         <div class="pb-bg" aria-hidden="true">
             <svg class="pb-wave pb-wave-l" viewBox="0 0 160 100" preserveAspectRatio="none">
