@@ -88,16 +88,14 @@
     /* Tab Kota / Asal / Menu / Perangkat (tanpa JS) */
     body .ad-dash .tf-right { position: relative; }
     body .ad-dash .tf-r { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-    body .ad-dash .tf-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .2rem; padding: .2rem; border-radius: .8rem; background: var(--color-graphite-100, #edf0f5); }
+    body .ad-dash .tf-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .2rem; padding: .2rem; border-radius: .8rem; background: var(--color-graphite-100, #edf0f5); }
     body .ad-dash .tf-tabs label { display: block; padding: .4rem .2rem; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; border-radius: .6rem; cursor: pointer; font-size: .76rem; font-weight: 700; color: var(--color-graphite-600, #4a5a73); }
     body .ad-dash .tf-panels { margin-top: .8rem; }
     body .ad-dash .tf-p { display: none; min-width: 0; }
     body .ad-dash #tf-t-kota:checked ~ .tf-tabs label[for="tf-t-kota"],
-    body .ad-dash #tf-t-asal:checked ~ .tf-tabs label[for="tf-t-asal"],
     body .ad-dash #tf-t-menu:checked ~ .tf-tabs label[for="tf-t-menu"],
     body .ad-dash #tf-t-perangkat:checked ~ .tf-tabs label[for="tf-t-perangkat"] { background: #fff; color: var(--color-accent-700, #2f58b0); box-shadow: 0 1px 3px rgb(31 42 61 / .12); }
     body .ad-dash #tf-t-kota:checked ~ .tf-panels .tf-p-kota,
-    body .ad-dash #tf-t-asal:checked ~ .tf-panels .tf-p-asal,
     body .ad-dash #tf-t-menu:checked ~ .tf-panels .tf-p-menu,
     body .ad-dash #tf-t-perangkat:checked ~ .tf-panels .tf-p-perangkat { display: block; }
     body .ad-dash .tf-r:focus-visible ~ .tf-tabs label { outline: 0; }

@@ -1,11 +1,9 @@
-{{-- Traffic: satu kartu berisi ringkasan, grafik per hari, jam ramai, dan daftar kota / asal / menu / perangkat (tab tanpa JS) --}}
+{{-- Traffic: satu kartu berisi ringkasan, grafik per hari, jam ramai, dan daftar kota / menu / perangkat (tab tanpa JS) --}}
 @php
     $hh = fn (int $h) => sprintf('%02d.00-%02d.59', $h, $h);
-    $tabs = ['kota' => 'Kota', 'asal' => 'Asal', 'menu' => 'Menu', 'perangkat' => 'Perangkat'];
-    $deviceName = ['mobile' => 'HP', 'tablet' => 'Tablet', 'desktop' => 'Komputer'];
+    $tabs = ['kota' => 'Kota', 'menu' => 'Menu', 'perangkat' => 'Perangkat'];
     $delta = $traffic['delta'];
     $yMax = $traffic['y_max'];
-    $srcLabel = fn (string $n) => $n === 'Langsung' ? 'Langsung (tanpa perujuk)' : $n;
 @endphp
 <section class="pn-card tf" id="traffic">
     <div class="pn-card-h">
@@ -101,28 +99,6 @@
                         @endif
                     </div>
 
-                    {{-- Asal pengunjung --}}
-                    <div class="tf-p tf-p-asal">
-                        @if ($traffic['sources'])
-                            <p class="tf-cap">Pengunjung datang dari mana (tiap IP dihitung sekali).</p>
-                            <ol class="tf-rank">
-                                @foreach ($traffic['sources'] as $c)
-                                    <li>
-                                        <span class="no">{{ $loop->iteration }}</span>
-                                        <span class="nm" title="{{ $srcLabel($c['name']) }}">{{ $srcLabel($c['name']) }}</span>
-                                        <span class="n">{{ number_format($c['count']) }}<small>{{ $c['pct'] }}%</small></span>
-                                        <span class="bar" aria-hidden="true"><i style="--w: {{ $c['share'] }}%"></i></span>
-                                    </li>
-                                @endforeach
-                            </ol>
-                            <p class="tf-note"><b>Langsung (tanpa perujuk)</b> = pengunjung membuka web tanpa membawa info asal, misalnya mengetik alamat, buka dari bookmark, atau dari aplikasi yang tidak mengirim asal.</p>
-                            <p class="tf-note">Supaya asalnya jelas, tambahkan kode di akhir tautan yang kamu bagikan, contoh untuk WhatsApp:</p>
-                            <code class="tf-code">?utm_source=whatsapp</code>
-                        @else
-                            <p class="tf-empty">Asal pengunjung baru terekam sejak pembaruan ini, jadi angka akan terisi seiring web dibuka.</p>
-                        @endif
-                    </div>
-
                     {{-- Menu / halaman --}}
                     <div class="tf-p tf-p-menu">
                         @if ($traffic['menus'])
@@ -145,17 +121,18 @@
                     {{-- Perangkat --}}
                     <div class="tf-p tf-p-perangkat">
                         @if ($traffic['devices'])
-                            <p class="tf-cap">Pengunjung membuka lewat perangkat apa.</p>
+                            <p class="tf-cap">Pengunjung membuka lewat perangkat apa (1 IP dihitung 1 orang).</p>
                             <ol class="tf-rank">
                                 @foreach ($traffic['devices'] as $c)
                                     <li>
                                         <span class="no">{{ $loop->iteration }}</span>
-                                        <span class="nm">{{ $deviceName[$c['name']] ?? $c['name'] }}</span>
+                                        <span class="nm">{{ $c['name'] }}</span>
                                         <span class="n">{{ number_format($c['count']) }}<small>{{ $c['pct'] }}%</small></span>
                                         <span class="bar" aria-hidden="true"><i style="--w: {{ $c['pct'] }}%"></i></span>
                                     </li>
                                 @endforeach
                             </ol>
+                            <p class="tf-note">Dibaca dari browser pengunjung. Windows/Mac mencakup laptop dan komputer meja; iPad yang membuka mode situs desktop terbaca sebagai Mac.</p>
                         @else
                             <p class="tf-empty">Data perangkat baru terekam sejak pembaruan ini.</p>
                         @endif

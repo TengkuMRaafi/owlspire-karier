@@ -68,7 +68,7 @@ class TrafficDashboardTest extends TestCase
         $this->assertNull(PageView::first()->city);
     }
 
-    public function test_asal_dan_perangkat_dicatat_dari_referer_utm_dan_user_agent(): void
+    public function test_perangkat_dicatat_dari_referer_utm_dan_user_agent(): void
     {
         $iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
         $windows = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36';
@@ -80,16 +80,17 @@ class TrafficDashboardTest extends TestCase
 
         $this->assertSame(['Google', 'WhatsApp', 'Instagram', 'Langsung'], PageView::orderBy('id')->pluck('source')->all());
         $this->assertSame(['mobile', 'desktop', 'desktop', 'desktop'], PageView::orderBy('id')->pluck('device')->all());
+        $this->assertSame(['iPhone', 'Windows (laptop/PC)', 'Windows (laptop/PC)', 'Windows (laptop/PC)'], PageView::orderBy('id')->pluck('platform')->all());
     }
 
-    public function test_dashboard_menampilkan_satu_kartu_traffic_dengan_kota_asal_menu_dan_perangkat(): void
+    public function test_dashboard_menampilkan_satu_kartu_traffic_dengan_kota_menu_dan_perangkat(): void
     {
         $career = Career::listed()->firstOrFail();
         // 14.30 WIB = 07.30 UTC
         foreach (range(1, 3) as $i) {
-            PageView::create(['visited_at' => now('Asia/Jakarta')->setTime(14, 30)->utc(), 'path' => '/karier/x', 'career_id' => $career->id, 'visitor' => str_repeat((string) $i, 40), 'city' => 'Kota Pekanbaru', 'region' => 'Riau', 'country' => 'ID', 'source' => 'Instagram', 'device' => 'mobile']);
+            PageView::create(['visited_at' => now('Asia/Jakarta')->setTime(14, 30)->utc(), 'path' => '/karier/x', 'career_id' => $career->id, 'visitor' => str_repeat((string) $i, 40), 'city' => 'Kota Pekanbaru', 'region' => 'Riau', 'country' => 'ID', 'source' => 'Instagram', 'device' => 'mobile', 'platform' => 'iPhone']);
         }
-        PageView::create(['visited_at' => now('Asia/Jakarta')->setTime(14, 5)->utc(), 'path' => '/simulasi/cpns', 'visitor' => str_repeat('9', 40), 'city' => 'Jepara', 'region' => 'Central Java', 'country' => 'ID', 'source' => 'Google', 'device' => 'desktop']);
+        PageView::create(['visited_at' => now('Asia/Jakarta')->setTime(14, 5)->utc(), 'path' => '/simulasi/cpns', 'visitor' => str_repeat('9', 40), 'city' => 'Jepara', 'region' => 'Central Java', 'country' => 'ID', 'source' => 'Google', 'device' => 'desktop', 'platform' => 'Windows (laptop/PC)']);
 
         $admin = User::factory()->create(['role' => 'admin']);
         $res = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
@@ -98,9 +99,9 @@ class TrafficDashboardTest extends TestCase
             ->assertDontSee('Klik terbanyak per profesi')->assertDontSee('Kunjungan per hari')
             ->assertSee('Pekanbaru, Riau')->assertSee('Jepara, Central Java')
             ->assertSee('14.00')                  // jam tersibuk menurut WIB, bukan UTC
-            ->assertSee('Instagram')->assertSee('Google')
+            ->assertDontSee('Asal')->assertDontSee('utm_source')
             ->assertSee('Detail profesi')->assertSee('Simulasi ujian')
-            ->assertSee('Komputer')->assertSee('HP')
+            ->assertSee('iPhone')->assertSee('Windows (laptop/PC)')
             ->assertDontSee('Traffic per hari')->assertDontSee('Komposisi paket');
     }
 

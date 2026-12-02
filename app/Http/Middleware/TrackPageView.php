@@ -76,6 +76,7 @@ class TrackPageView
             'country' => $geo['country'] ?? null,
             'source' => $this->source($request),
             'device' => $this->device((string) $request->userAgent()),
+            'platform' => $this->platform((string) $request->userAgent()),
         ]);
     }
 
@@ -121,5 +122,20 @@ class TrackPageView
         }
 
         return preg_match('/mobi|iphone|ipod|android|windows phone/i', $agent) ? 'mobile' : 'desktop';
+    }
+
+    /** Perangkat yang mudah dibaca: iPhone, iPad, Android (HP), Tablet Android, Windows, Mac, Linux, Chromebook. */
+    private function platform(string $agent): string
+    {
+        return match (true) {
+            (bool) preg_match('/ipad/i', $agent) => 'iPad',
+            (bool) preg_match('/iphone|ipod/i', $agent) => 'iPhone',
+            (bool) preg_match('/android/i', $agent) => preg_match('/mobile/i', $agent) ? 'Android (HP)' : 'Tablet Android',
+            (bool) preg_match('/cros/i', $agent) => 'Chromebook',
+            (bool) preg_match('/windows nt/i', $agent) => 'Windows (laptop/PC)',
+            (bool) preg_match('/macintosh|mac os x/i', $agent) => 'Mac (laptop/PC)',
+            (bool) preg_match('/linux|x11/i', $agent) => 'Linux (laptop/PC)',
+            default => 'Lainnya',
+        };
     }
 }

@@ -7,12 +7,15 @@ use App\Models\PageView;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Ringkasan traffic untuk dashboard admin: kunjungan per hari dan jam, kota/kabupaten, asal pengunjung,
+ * Ringkasan traffic untuk dashboard admin: kunjungan per hari dan jam, kota/kabupaten,
  * menu yang paling banyak dibuka, perangkat, dan klik terbanyak per profesi.
  */
 class TrafficReport
 {
     public const RANGES = [7, 14, 30];
+
+    /** Baris lama (sebelum kolom platform ada) hanya punya jenis perangkat. */
+    private const OLD_DEVICE = ['mobile' => 'HP', 'tablet' => 'Tablet', 'desktop' => 'Komputer / laptop'];
 
     /** Awalan alamat (tanpa garis miring depan) -> nama menu. Yang lebih spesifik ditulis lebih dulu. */
     private const MENUS = [
@@ -47,7 +50,7 @@ class TrafficReport
         $days = in_array($days, self::RANGES, true) ? $days : self::RANGES[0];
 
         // Cache singkat: dashboard sering dibuka, tetapi angkanya tidak perlu detik-demi-detik.
-        return Cache::remember("admin.traffic.v3.{$days}", 60, fn () => $this->build($days));
+        return Cache::remember("admin.traffic.v4.{$days}", 60, fn () => $this->build($days));
     }
 
     private function build(int $days): array
@@ -58,7 +61,7 @@ class TrafficReport
 
         $views = PageView::where('visited_at', '>=', $first->copy()->utc())
             ->orderBy('visited_at')
-            ->get(['visited_at', 'path', 'visitor', 'career_id', 'city', 'region', 'country', 'source', 'device']);
+            ->get(['visited_at', 'path', 'visitor', 'career_id', 'city', 'region', 'country', 'device', 'platform']);
 
         // Periode sebelumnya (panjang sama) hanya untuk pembanding naik/turun, dihitung per pengunjung unik (IP).
         $prevVisitors = PageView::where('visited_at', '>=', $first->copy()->subDays($days)->utc())
@@ -75,9 +78,7 @@ class TrafficReport
         $unknown = [];
         $menuViews = [];
         $menuVisitors = [];
-        $anySource = [];     // [visitor] => true bila asalnya pernah tercatat
-        $extSource = [];     // [visitor] => asal luar pertama (Google, Instagram, ...)
-        $deviceOf = [];      // [visitor] => perangkat
+        $deviceOf = [];      // [visitor] => perangkat (iPhone, Android (HP), Windows, ...)
 
         foreach ($views as $v) {
             $t = $v->visited_at->copy()->setTimezone($tz);
@@ -105,26 +106,15 @@ class TrafficReport
             $menuViews[$menu] = ($menuViews[$menu] ?? 0) + 1;
             $menuVisitors[$menu][$v->visitor] = true;
 
-            // Asal dihitung sekali per pengunjung (IP): asal luar yang pertama bila ada, kalau tidak ada berarti Langsung.
-            if ($v->source) {
-                $anySource[$v->visitor] = true;
-                if ($v->source !== 'Langsung') {
-                    $extSource[$v->visitor] ??= $v->source;
-                }
-            }
-            if ($v->device) {
-                $deviceOf[$v->visitor] ??= $v->device;
+            $device = $v->platform ?: ($v->device ? self::OLD_DEVICE[$v->device] ?? null : null); // data lama hanya punya jenis perangkat
+            if ($device) {
+                $deviceOf[$v->visitor] ??= $device;
             }
         }
 
         $hourTotals = [];
         for ($h = 0; $h < 24; $h++) {
             $hourTotals[$h] = count($hourVisitors[$h] ?? []); // orang unik yang aktif pada jam itu
-        }
-
-        $entrySource = [];
-        foreach ($anySource as $visitor => $_) {
-            $entrySource[$visitor] = $extSource[$visitor] ?? 'Langsung';
         }
 
         $busiest = null;
@@ -163,10 +153,8 @@ class TrafficReport
             'cities' => $this->ranked(array_map('count', $cityVisitors), 8),
             'city_known' => array_sum(array_map('count', $cityVisitors)),
             'city_unknown' => count($unknown),
-            'sources' => $this->ranked(array_count_values($entrySource), 8),
-            'source_total' => count($entrySource),
             'menus' => $this->ranked($menuUnique, 8, null, $menuViews),
-            'devices' => $this->ranked(array_count_values($deviceOf), 3),
+            'devices' => $this->ranked(array_count_values($deviceOf), 6),
             'device_total' => count($deviceOf),
         ];
     }
