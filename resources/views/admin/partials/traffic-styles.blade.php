@@ -64,26 +64,26 @@
     @media (max-width: 639px) { body .ad-dash .tf-ch { grid-template-rows: 10.5rem auto; column-gap: .35rem; grid-template-columns: 1.3rem minmax(0, 1fr); } }
 
     /* Kartu Gratis / Tiket / Premium */
-    body .ad-dash .pl { min-width: 0; overflow: hidden; }
-    body .ad-dash .pl-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
-    body .ad-dash .pl-tile { min-width: 0; padding: .7rem .75rem; border-radius: .9rem; background: var(--color-graphite-50, #f6f8fb); }
-    body .ad-dash .pl-lb { display: flex; align-items: center; gap: .4rem; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--color-graphite-500, #667794); }
-    body .ad-dash .pl-lb .dot { flex: none; width: .6rem; height: .6rem; border-radius: 50%; }
-    body .ad-dash .pl-tile b { display: block; margin-top: .3rem; font-size: 1.7rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-ink, #1b2638); }
-    body .ad-dash .pl-tile small { display: block; margin-top: .1rem; font-size: .68rem; font-weight: 600; color: var(--color-graphite-500, #667794); }
-    body .ad-dash .pl-bar { display: flex; gap: 3px; height: .8rem; margin: .9rem 0 .7rem; overflow: hidden; border-radius: 999px; }
-    body .ad-dash .pl-bar i { display: block; flex-basis: 0; min-width: .5rem; }
-    body .ad-dash .pl-hint { margin: 0; font-size: .72rem; line-height: 1.5; color: var(--color-graphite-500, #667794); }
-    body .ad-dash .pl-hint b { color: var(--color-graphite-700, #34435c); }
-    body .ad-dash .pl .is-free { background: var(--color-graphite-300, #c5cfde); }
-    body .ad-dash .pl .is-ticket { background: #e0a21b; }
-    body .ad-dash .pl .is-premium { background: var(--color-accent-600, #3b6cd4); }
-    body .ad-dash .pl-tix { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--color-graphite-100, #edf0f5); }
-    body .ad-dash .pl-tix-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem .6rem; margin-bottom: .35rem; font-size: .78rem; }
-    body .ad-dash .pl-tix-h b { font-weight: 800; color: var(--color-graphite-800, #1f2a3d); }
-    body .ad-dash .pl-tix-h span { font-weight: 600; color: var(--color-graphite-500, #667794); }
-    body .ad-dash .pl-tix-r { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .6rem; padding: .3rem 0; font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--color-graphite-600, #4a5a73); }
-    body .ad-dash .pl-tix-r .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--color-graphite-800, #1f2a3d); }
+    body .ad-dash .pc { min-width: 0; overflow: hidden; }
+    body .ad-dash .pc-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+    body .ad-dash .pc-tile { min-width: 0; padding: .7rem .75rem; border-radius: .9rem; background: var(--color-graphite-50, #f6f8fb); }
+    body .ad-dash .pc-lb { display: flex; align-items: center; gap: .4rem; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--color-graphite-500, #667794); }
+    body .ad-dash .pc-lb .dot { flex: none; width: .6rem; height: .6rem; border-radius: 50%; }
+    body .ad-dash .pc-tile b { display: block; margin-top: .3rem; font-size: 1.7rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-ink, #1b2638); }
+    body .ad-dash .pc-tile small { display: block; margin-top: .1rem; font-size: .68rem; font-weight: 600; color: var(--color-graphite-500, #667794); }
+    body .ad-dash .pc-bar { display: flex; gap: 3px; height: .8rem; margin: .9rem 0 .7rem; overflow: hidden; border-radius: 999px; }
+    body .ad-dash .pc-bar i { display: block; flex-basis: 0; min-width: .5rem; }
+    body .ad-dash .pc-hint { margin: 0; font-size: .72rem; line-height: 1.5; color: var(--color-graphite-500, #667794); }
+    body .ad-dash .pc-hint b { color: var(--color-graphite-700, #34435c); }
+    body .ad-dash .pc .is-free { background: var(--color-graphite-300, #c5cfde); }
+    body .ad-dash .pc .is-ticket { background: #e0a21b; }
+    body .ad-dash .pc .is-premium { background: var(--color-accent-600, #3b6cd4); }
+    body .ad-dash .pc-tix { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--color-graphite-100, #edf0f5); }
+    body .ad-dash .pc-tix-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem .6rem; margin-bottom: .35rem; font-size: .78rem; }
+    body .ad-dash .pc-tix-h b { font-weight: 800; color: var(--color-graphite-800, #1f2a3d); }
+    body .ad-dash .pc-tix-h span { font-weight: 600; color: var(--color-graphite-500, #667794); }
+    body .ad-dash .pc-tix-r { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .6rem; padding: .3rem 0; font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--color-graphite-600, #4a5a73); }
+    body .ad-dash .pc-tix-r .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--color-graphite-800, #1f2a3d); }
 
     /* Tab Kota / Asal / Menu / Perangkat (tanpa JS) */
     body .ad-dash .tf-right { position: relative; }
