@@ -91,6 +91,97 @@
         .pb-pop-card, .pb-pop-card *, .pb-bar.is-drop { animation: none !important; }
         .pb-pop-card { opacity: 1; transform: none; }
     }
+
+    /* =====================================================================
+       Versi 2: popup lebih meriah dan banner mini di HP (aturan di bawah menimpa yang di atas)
+       ===================================================================== */
+    @property --pb-ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+
+    /* ---------- Popup: masuk 3D, kilatan, cahaya, tepi berputar, orbit, tilt ---------- */
+    .pb-pop { perspective: 1400px; }
+    .pb-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff, rgb(255 255 255 / 0) 62%); }
+    .pb-pop.is-on .pb-flash { animation: pbFlash 1s ease-out .12s both; }
+    .pb-pop-card { width: min(28rem, 100%); transform-style: preserve-3d; transform: translateY(70px) rotateX(55deg) scale(.55); }
+    .pb-pop.is-on .pb-pop-card { animation: pbPopIn2 1.1s cubic-bezier(.18, 1.25, .32, 1) forwards, pbBg 9s ease-in-out infinite alternate, pbGlow 3s ease-in-out 1.2s infinite; }
+    .pb-pop-card::after { content: ""; position: absolute; inset: 0; z-index: 4; padding: 2px; border-radius: inherit; pointer-events: none;
+        background: conic-gradient(from var(--pb-ang), transparent 0 52%, var(--pb-tag) 74%, #fff 84%, transparent 96%);
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude;
+        animation: pbAng 3.4s linear infinite; }
+    .pb-pop-sweep { position: absolute; z-index: 3; top: -10%; bottom: -10%; left: 0; width: 38%; pointer-events: none; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .28), transparent); transform: translateX(-130%) skewX(-18deg); animation: pbSweep 4.6s ease-in-out 1.3s infinite; }
+    .pb-pop-beam { position: absolute; z-index: -1; top: -30%; width: 26%; height: 160%; pointer-events: none; opacity: 0; filter: blur(8px); background: linear-gradient(180deg, rgb(255 255 255 / .3), transparent 72%); }
+    .pb-b1 { left: 8%; transform: rotate(18deg); animation: pbBeam 6s ease-in-out 1s infinite; }
+    .pb-b2 { left: 64%; transform: rotate(-18deg); animation: pbBeam 6s ease-in-out 3.6s infinite; }
+    .pb-orb { position: absolute; z-index: -1; left: 50%; top: 50%; width: .6rem; height: .6rem; margin: -.3rem 0 0 -.3rem; border-radius: 50%; pointer-events: none; background: var(--pb-tag); box-shadow: 0 0 14px 3px var(--pb-tag); animation: pbOrbit var(--d) linear calc(var(--o) * -1.4s) infinite; }
+    .pb-pop-in { position: relative; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .18s ease-out; will-change: transform; }
+
+    /* urutan muncul isi popup */
+    .pb-pop-eye { animation: pbDrop2 .8s .5s cubic-bezier(.2, 1.4, .3, 1) both; }
+    .pb-pop-head { animation: pbText 4s linear infinite, pbHeadIn 1s .6s cubic-bezier(.2, .8, .2, 1) both; }
+    .pb-pop-off { position: relative; animation: pbNumIn 1s .8s cubic-bezier(.2, 1.5, .3, 1) both; }
+    .pb-pop-burst { position: absolute; z-index: -1; left: 50%; top: 50%; width: 12rem; height: 12rem; margin: -6rem 0 0 -6rem; pointer-events: none; opacity: .55;
+        background: radial-gradient(circle, color-mix(in srgb, var(--pb-b) 85%, transparent), color-mix(in srgb, var(--pb-a) 70%, transparent) 68%);
+        clip-path: polygon(50% 0, 58% 14%, 73% 6%, 76% 23%, 93% 25%, 87% 41%, 100% 50%, 87% 59%, 93% 75%, 76% 77%, 73% 94%, 58% 86%, 50% 100%, 42% 86%, 27% 94%, 24% 77%, 7% 75%, 13% 59%, 0 50%, 13% 41%, 7% 25%, 24% 23%, 27% 6%, 42% 14%);
+        animation: pbSpin 16s linear infinite; }
+    .pb-pop-price { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .2rem .8rem; margin: .7rem 0 0; font-variant-numeric: tabular-nums; animation: pbUp .7s 1.15s cubic-bezier(.2, .8, .2, 1) both; }
+    .pb-pop-price s { font-size: 1rem; font-weight: 600; opacity: .7; text-decoration-thickness: 2px; }
+    .pb-pop-price b { font-size: 1.8rem; font-weight: 800; color: var(--pb-tag); text-shadow: 0 3px 12px rgb(0 0 0 / .4); }
+    .pb-pop-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+    .pb-pop-chips li { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .75rem; border: 1px solid rgb(255 255 255 / .28); border-radius: 999px; background: rgb(255 255 255 / .15); backdrop-filter: blur(4px); font-size: .78rem; font-weight: 700; animation: pbChip .7s calc(1.1s + var(--i, 0) * .13s) cubic-bezier(.2, 1.6, .3, 1) both; }
+    .pb-pop-chips b { color: var(--pb-tag); }
+    .pb-pop-cta { position: relative; overflow: hidden; animation: pbCtaIn .9s 1.2s cubic-bezier(.2, 1.7, .3, 1) both, pbCta 2.4s ease-in-out 2.2s infinite; }
+    .pb-pop-cta::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .8), transparent); transform: skewX(-20deg); animation: pbCtaSh 2.8s ease-in-out 2s infinite; }
+    .pb-pop-later { animation: pbUp .6s 1.6s ease both; }
+
+    @keyframes pbFlash { 0% { opacity: 0; } 20% { opacity: .85; } 100% { opacity: 0; } }
+    @keyframes pbPopIn2 { 0% { opacity: 0; transform: translateY(70px) rotateX(55deg) scale(.55); } 55% { opacity: 1; transform: translateY(-8px) rotateX(-6deg) scale(1.05); } 78% { transform: translateY(2px) rotateX(2deg) scale(.99); } 100% { opacity: 1; transform: none; } }
+    @keyframes pbGlow { 0%, 100% { box-shadow: 0 34px 80px -22px rgb(0 0 0 / .75), inset 0 0 0 1px rgb(255 255 255 / .16), 0 0 26px -4px color-mix(in srgb, var(--pb-a) 55%, transparent); } 50% { box-shadow: 0 34px 80px -22px rgb(0 0 0 / .75), inset 0 0 0 1px rgb(255 255 255 / .16), 0 0 64px 2px color-mix(in srgb, var(--pb-b) 70%, transparent); } }
+    @keyframes pbAng { to { --pb-ang: 360deg; } }
+    @keyframes pbSweep { 0% { transform: translateX(-130%) skewX(-18deg); } 38%, 100% { transform: translateX(340%) skewX(-18deg); } }
+    @keyframes pbBeam { 0%, 100% { opacity: 0; } 45% { opacity: .75; } }
+    @keyframes pbOrbit { from { transform: rotate(0) translateX(calc(5.5rem + var(--o) * 1.3rem)) scale(1); } 50% { transform: rotate(180deg) translateX(calc(5.5rem + var(--o) * 1.3rem)) scale(1.5); } to { transform: rotate(360deg) translateX(calc(5.5rem + var(--o) * 1.3rem)) scale(1); } }
+    @keyframes pbDrop2 { from { opacity: 0; transform: translateY(-24px) scale(.6); } to { opacity: 1; transform: none; } }
+    @keyframes pbHeadIn { from { opacity: 0; letter-spacing: .35em; filter: blur(8px); transform: scale(1.3); } to { opacity: 1; letter-spacing: 0; filter: none; transform: none; } }
+    @keyframes pbNumIn { 0% { opacity: 0; transform: scale(0) rotate(-28deg); } 60% { opacity: 1; transform: scale(1.18) rotate(5deg); } 100% { opacity: 1; transform: none; } }
+    @keyframes pbUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    @keyframes pbChip { from { opacity: 0; transform: translateY(14px) scale(.4); } to { opacity: 1; transform: none; } }
+    @keyframes pbCtaIn { 0% { opacity: 0; transform: scale(.2) translateY(30px); } 70% { opacity: 1; transform: scale(1.14); } 100% { opacity: 1; transform: none; } }
+    @keyframes pbCtaSh { 0% { left: -60%; } 40%, 100% { left: 130%; } }
+
+    @media (max-width: 480px) {
+        .pb-pop-burst { width: 9.5rem; height: 9.5rem; margin: -4.75rem 0 0 -4.75rem; }
+        .pb-orb { width: .5rem; height: .5rem; }
+        .pb-pop-price b { font-size: 1.5rem; }
+    }
+
+    /* ---------- Banner di HP: versi mini, seluruh desain tampil dan tidak ada teks yang terpotong ---------- */
+    @media (max-width: 767px) {
+        body:has(.pb-bar:not(.is-inset):not([hidden])) { --pb-h: 4.4rem; }
+        .pb-bar, .pb-bar.is-inset { height: 4.4rem; }
+        .pb-wave-l { width: 2.4rem; }
+        .pb-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; padding: 0 calc(var(--pb-pad) + .5rem) 0 calc(var(--pb-pad) + 1.3rem); }
+        .pb-main { gap: .16rem; min-width: 0; }
+        .pb-top { display: block; min-width: 0; }
+        .pb-eyebrow { display: block !important; max-width: 100%; overflow: hidden; font-size: .5rem; letter-spacing: .14em; text-overflow: ellipsis; white-space: nowrap; }
+        .pb-row { flex-wrap: wrap; align-items: flex-start; gap: .18rem .4rem; }
+        .pb-head { flex: 1 1 100%; display: -webkit-box; overflow: hidden; font-size: clamp(.78rem, 3.8vw, .95rem); line-height: 1.06; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .pb-bar[data-hl="long"] .pb-head { font-size: clamp(.68rem, 3.2vw, .8rem); -webkit-line-clamp: 3; }
+        .pb-tag { display: inline-block !important; margin: 0; padding: .13rem .5rem .13rem .72rem; font-size: .52rem; letter-spacing: .06em; transform: rotate(-3deg); box-shadow: 0 2px 0 rgb(0 0 0 / .25); animation: none; }
+        .pb-tag::before { left: .26rem; width: .2rem; height: .2rem; margin-top: -.1rem; }
+        .pb-off { min-width: 3.7rem; }
+        .pb-off strong { font-size: 1.55rem; }
+        .pb-off small { font-size: .48rem; letter-spacing: .14em; }
+        .pb-off small:last-child:not(:first-child) { font-size: .68rem; }
+        .pb-deco.pb-d2, .pb-deco.pb-d4 { display: block; }
+        .pb-d2 { left: .7rem; bottom: .5rem; width: .55rem; height: .55rem; }
+        .pb-d4 { left: auto; right: 5.4rem; bottom: .4rem; width: .6rem; height: .6rem; }
+    }
+    @media (max-width: 479px) { .pb-eyebrow, .pb-tag { display: inline-block; } }
+    @media (max-width: 479px) { .pb-eyebrow { display: block !important; } }
+    @media (max-width: 359px) { .pb-off strong { font-size: 1.3rem; } .pb-off { min-width: 3.2rem; } .pb-tag { font-size: .48rem; } }
+    @media (prefers-reduced-motion: reduce) {
+        .pb-flash, .pb-pop-beam, .pb-pop-sweep, .pb-orb, .pb-pop-burst, .pb-pop-card::after, .pb-pop-cta::after { display: none; }
+        .pb-pop-in { transform: none !important; }
+    }
 </style>
 <script>
     (function () {
@@ -104,6 +195,7 @@
         bar.classList.add('is-wait'); // pita menunggu: baru muncul setelah popup ditutup
         var closed = false, tick = 0;
 
+        var STAR = 'polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%)';
         function css(n, d) { var v = getComputedStyle(card).getPropertyValue(n).trim(); return v || d; }
         function burst(x, y, n, wide) {
             if (reduce || !n) return;
@@ -112,6 +204,7 @@
             for (var i = 0; i < n; i++) {
                 var el = document.createElement('i'), s = 6 + Math.random() * 7;
                 el.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + s + 'px;height:' + (Math.random() > .5 ? s : s * 1.8) + 'px;background:' + cols[i % 4] + ';border-radius:' + (Math.random() > .6 ? '50%' : '2px');
+                if (i % 5 === 0) { el.style.width = el.style.height = (s * 2.1) + 'px'; el.style.borderRadius = '0'; el.style.clipPath = STAR; el.style.background = cols[(i + 1) % 4]; } // sebagian serpihan berbentuk bintang
                 box.appendChild(el);
                 var a = -Math.PI / 2 + (Math.random() - .5) * (wide ? 3.6 : 2.2), v = 160 + Math.random() * 360, r = (Math.random() - .5) * 900;
                 var dx = Math.cos(a) * v, dy = Math.sin(a) * v;
@@ -147,6 +240,18 @@
             };
             run(); tick = setInterval(run, 1000);
         }
+        // Isi popup ikut miring sedikit mengikuti kursor (hanya perangkat dengan mouse).
+        function tiltOn() {
+            var inner = pop.querySelector('[data-pb-tilt]');
+            if (!inner || reduce || !(window.matchMedia && matchMedia('(hover: hover)').matches)) return;
+            pop.addEventListener('pointermove', function (e) {
+                var r = card.getBoundingClientRect();
+                var x = (e.clientX - (r.left + r.width / 2)) / r.width, y = (e.clientY - (r.top + r.height / 2)) / r.height;
+                inner.style.setProperty('--ry', (Math.max(-.6, Math.min(.6, x)) * 12).toFixed(2) + 'deg');
+                inner.style.setProperty('--rx', (Math.max(-.6, Math.min(.6, y)) * -12).toFixed(2) + 'deg');
+            });
+            pop.addEventListener('pointerleave', function () { inner.style.setProperty('--rx', '0deg'); inner.style.setProperty('--ry', '0deg'); });
+        }
         function open() {
             pop.hidden = false; root.classList.add('pb-lock');
             requestAnimationFrame(function () {
@@ -154,6 +259,11 @@
                 var r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .45;
                 setTimeout(function () { burst(cx, cy, 70, true); }, 380);
                 setTimeout(function () { burst(r.left + 24, r.top + r.height * .6, 34, false); burst(r.right - 24, r.top + r.height * .6, 34, false); }, 900);
+                // Kembang api susulan dari sudut atas kartu.
+                setTimeout(function () { burst(r.left + r.width * .22, r.top + r.height * .18, 26, true); }, 1500);
+                setTimeout(function () { burst(r.left + r.width * .78, r.top + r.height * .18, 26, true); }, 1800);
+                setTimeout(function () { burst(cx, r.top + r.height * .5, 40, true); }, 2300);
+                tiltOn();
                 countUp(); clock();
                 var x = pop.querySelector('[data-pb-close]'); if (x) x.focus({ preventScroll: true });
             });

@@ -33,7 +33,10 @@ class BillingController extends Controller
             ]),
             'plans' => Plan::where('is_active', true)->orderBy('price')->get(),
             'promo' => $promo->current(),
-            'price' => (int) config('platform.exam.pass_price'),
+            'ticket' => $promo->ticketState(),
+            'price' => $promo->ticketState()['final'], // harga tiket satuan setelah diskon yang sedang berjalan
+            'pickPlan' => Plan::where('is_active', true)->where('code', (string) $request->query('paket'))->value('id'),
+            'pickTicket' => $request->query('pilih') === 'tiket',
             'selected' => $request->query('jenis'),
             'premiumUntil' => $user && $entitlements->isPremium($user->id) ? $entitlements->premiumUntil($user->id) : null,
             'isPremium' => $user && $entitlements->isPremium($user->id),
@@ -44,7 +47,7 @@ class BillingController extends Controller
      * Tiket simulasi: sekali beli, simulasi itu terbuka seterusnya. Tidak wajib daftar: tamu cukup mengisi email
      * (akun dibuatkan otomatis setelah bayar). Berlaku sama untuk semua simulasi, seleksi resmi maupun karier.
      */
-    public function buy(Request $request, PaymentGateway $gateway): RedirectResponse
+    public function buy(Request $request, PaymentGateway $gateway, Promo $promo): RedirectResponse
     {
         $rules = [
             'exam_type_id' => ['required', 'integer', 'exists:exam_types,id'],
@@ -67,6 +70,12 @@ class BillingController extends Controller
         $meta = ['quantity' => $qty, 'item_name' => 'Tiket simulasi '.$type->name.($qty > 1 ? ' (x'.$qty.')' : '')];
         $email = null;
 
+        // Harga mengikuti diskon tiket yang sedang berjalan; rinciannya disimpan di tagihan agar tetap benar bila diskon berakhir.
+        $t = $promo->ticketState();
+        if ($t['live']) {
+            $meta += ['original_amount' => $t['price'] * $qty, 'discount' => $t['cut'] * $qty, 'promo_label' => $t['label'] ?: 'Diskon tiket'];
+        }
+
         if (! $request->user()) {
             $email = Str::lower(trim($data['email']));
             $name = trim(strip_tags((string) ($data['display_name'] ?? '')));
@@ -77,7 +86,7 @@ class BillingController extends Controller
             $meta['show_in_ranking'] = $request->boolean('show_in_ranking', ! $request->has('ranking_shown'));
         }
 
-        return $this->checkout($request, $gateway, 'exam_pass', $type->id, (int) config('platform.exam.pass_price') * $qty, $meta, $email);
+        return $this->checkout($request, $gateway, 'exam_pass', $type->id, $t['final'] * $qty, $meta, $email);
     }
 
     /** Langganan Premium. Tidak wajib daftar: tamu cukup mengisi email, akun dibuatkan otomatis setelah bayar (sama seperti tiket). */

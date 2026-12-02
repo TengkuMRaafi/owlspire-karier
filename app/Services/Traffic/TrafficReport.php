@@ -5,6 +5,7 @@ namespace App\Services\Traffic;
 use App\Models\Career;
 use App\Models\PageView;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Ringkasan traffic untuk dashboard admin: kunjungan per hari dan jam, kota/kabupaten,
@@ -53,6 +54,25 @@ class TrafficReport
         return Cache::remember("admin.traffic.v5.{$days}", 60, fn () => $this->build($days));
     }
 
+    /**
+     * Kolom yang dibaca dari page_views. Kolom tambahan (ip, device, platform) dilewati bila migrasinya belum dijalankan,
+     * supaya dashboard admin tidak error 500 (nilainya dianggap kosong sampai `php artisan migrate`).
+     *
+     * @return list<string>
+     */
+    private function columns(): array
+    {
+        $want = ['visited_at', 'path', 'visitor', 'career_id', 'city', 'region', 'country', 'ip', 'device', 'platform'];
+
+        try {
+            $have = Schema::getColumnListing('page_views');
+        } catch (\Throwable) {
+            return $want;
+        }
+
+        return array_values(array_intersect($want, $have)) ?: ['visited_at', 'path', 'visitor'];
+    }
+
     private function build(int $days): array
     {
         $tz = (string) config('traffic.timezone', 'Asia/Jakarta');
@@ -61,7 +81,7 @@ class TrafficReport
 
         $views = PageView::where('visited_at', '>=', $first->copy()->utc())
             ->orderBy('visited_at')
-            ->get(['visited_at', 'path', 'visitor', 'career_id', 'city', 'region', 'country', 'ip', 'device', 'platform']);
+            ->get($this->columns());
 
         // Periode sebelumnya (panjang sama) hanya untuk pembanding naik/turun, dihitung per pengunjung unik (IP).
         $prevVisitors = PageView::where('visited_at', '>=', $first->copy()->subDays($days)->utc())

@@ -15,7 +15,7 @@
         {{-- Banner tidak tampil di halaman Harga (billing.*) dan tertahan selama intro landing page masih terbuka. --}}
         <style>html.intro-lock .pb-bar:not(.is-inset) { display: none; }</style>
     @endunless
-    <div @class(['pb-bar', 'is-inset' => ! empty($inset)]) role="region" aria-label="{{ $pv ? 'Pratinjau banner promo' : 'Promo Premium' }}" data-tone="{{ $pb['tone'] }}" @unless ($pv) data-promo-bar data-promo-key="{{ $pb['key'] }}" @endunless>
+    <div @class(['pb-bar', 'is-inset' => ! empty($inset)]) role="region" aria-label="{{ $pv ? 'Pratinjau banner promo' : 'Promo Premium' }}" data-tone="{{ $pb['tone'] }}" data-hl="{{ mb_strlen($pb['headline']) > 22 ? 'long' : 'short' }}" @unless ($pv) data-promo-bar data-promo-key="{{ $pb['key'] }}" @endunless>
         <div class="pb-bg" aria-hidden="true">
             <svg class="pb-wave pb-wave-l" viewBox="0 0 160 100" preserveAspectRatio="none">
                 <defs><linearGradient id="pbgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--pb-a)"/><stop offset="1" style="stop-color:var(--pb-b)"/></linearGradient></defs>
@@ -59,23 +59,44 @@
 
     @if (! $pv && empty($inset))
         {{-- Popup pembuka: tampil sekali per sesi (setelah intro landing selesai); saat ditutup, kartunya terbang ke pita di atas. --}}
+        @php
+            $pbRp = fn ($n) => 'Rp '.number_format((int) $n, 0, ',', '.');
+            $pbItems = $pb['items'] ?? [];
+        @endphp
         <div class="pb-pop" data-pb-pop data-tone="{{ $pb['tone'] }}" role="dialog" aria-modal="true" aria-label="Promo Premium" hidden>
+            <i class="pb-flash" aria-hidden="true"></i>
             <div class="pb-pop-card" data-pb-card>
-                <i class="pb-pop-rays" aria-hidden="true"></i><i class="pb-ring" aria-hidden="true"></i><i class="pb-ring" aria-hidden="true" style="animation-delay: 1s"></i><i class="pb-ring" aria-hidden="true" style="animation-delay: 2s"></i>
+                <i class="pb-pop-rays" aria-hidden="true"></i><i class="pb-pop-beam pb-b1" aria-hidden="true"></i><i class="pb-pop-beam pb-b2" aria-hidden="true"></i>
+                <i class="pb-ring" aria-hidden="true"></i><i class="pb-ring" aria-hidden="true" style="animation-delay: 1s"></i><i class="pb-ring" aria-hidden="true" style="animation-delay: 2s"></i>
+                <i class="pb-pop-sweep" aria-hidden="true"></i>
                 @foreach (range(1, 18) as $i)<i class="pb-cf" aria-hidden="true" style="--x: {{ ($i * 31) % 98 }}%; --t: {{ 3.4 + ($i % 5) * .7 }}s; --dl: -{{ ($i * 0.9) % 5 }}s; --c: var(--cf{{ $i % 4 }}); --r: {{ ($i % 2 ? 1 : -1) * (360 + $i * 25) }}deg"></i>@endforeach
-                @foreach (range(1, 7) as $i)<i class="pb-st" aria-hidden="true" style="--x: {{ 5 + $i * 13 }}%; --y: {{ 6 + ($i * 29) % 80 }}%; --dl: {{ $i * .35 }}s"></i>@endforeach
+                @foreach (range(1, 9) as $i)<i class="pb-st" aria-hidden="true" style="--x: {{ 4 + $i * 10 }}%; --y: {{ 5 + ($i * 29) % 85 }}%; --dl: {{ $i * .35 }}s"></i>@endforeach
+                @foreach (range(1, 4) as $i)<i class="pb-orb" aria-hidden="true" style="--o: {{ $i }}; --d: {{ 5 + $i * 1.7 }}s"></i>@endforeach
                 <button type="button" class="pb-pop-x" data-pb-close aria-label="Tutup promo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-                <span class="pb-pop-eye">{{ $pb['eyebrow'] }}</span>
-                <h2 class="pb-pop-head">{{ $pb['headline'] }}</h2>
-                @if ($pb['number'] !== '')
-                    <div class="pb-pop-off">
-                        @if ($pb['prefix'] !== '')<small>{{ $pb['prefix'] }}</small>@endif
-                        <strong data-pb-cnt>{{ $pb['number'] }}</strong>
-                        @if ($pb['suffix'] !== '')<small>{{ $pb['suffix'] }}</small>@endif
-                    </div>
-                @endif
-                <a href="{{ $pb['url'] }}" class="pb-pop-cta">{{ $pb['cta'] }}</a>
-                <button type="button" class="pb-pop-later" data-pb-close>Nanti saja</button>
+                <div class="pb-pop-in" data-pb-tilt>
+                    <span class="pb-pop-eye">{{ $pb['eyebrow'] }}</span>
+                    <h2 class="pb-pop-head">{{ $pb['headline'] }}</h2>
+                    @if ($pb['number'] !== '')
+                        <div class="pb-pop-off">
+                            <i class="pb-pop-burst" aria-hidden="true"></i>
+                            @if ($pb['prefix'] !== '')<small>{{ $pb['prefix'] }}</small>@endif
+                            <strong data-pb-cnt>{{ $pb['number'] }}</strong>
+                            @if ($pb['suffix'] !== '')<small>{{ $pb['suffix'] }}</small>@endif
+                        </div>
+                    @endif
+                    @if (count($pbItems) === 1)
+                        {{-- Satu item: tampilkan harga coret dan harga barunya. --}}
+                        <p class="pb-pop-price"><s>{{ $pbRp($pbItems[0]['price']) }}</s><b>{{ $pbRp($pbItems[0]['final']) }}</b></p>
+                    @elseif (count($pbItems) > 1)
+                        <ul class="pb-pop-chips" aria-label="Item yang sedang diskon">
+                            @foreach ($pbItems as $i => $it)
+                                <li style="--i: {{ $i }}"><span>{{ $it['short'] }}</span><b>-{{ $it['percent'] }}%</b></li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    <a href="{{ $pb['url'] }}" class="pb-pop-cta">{{ $pb['cta'] }}</a>
+                    <button type="button" class="pb-pop-later" data-pb-close>Nanti saja</button>
+                </div>
             </div>
         </div>
     @endif

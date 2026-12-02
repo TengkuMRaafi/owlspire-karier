@@ -145,7 +145,39 @@ class SiteSettings
             'number' => $t('number'), 'suffix' => $t('suffix'), 'cta' => $t('cta'),
             'url' => $t('url') !== '' ? $t('url') : null,
             'ends_at' => $t('ends_at') !== '' ? $t('ends_at') : null,
+            // Item yang ikut tampil di banner dan popup (kode paket + 'ticket'). null = semua yang sedang diskon.
+            'include' => isset($p['include']) && is_array($p['include']) ? array_values(array_map('strval', $p['include'])) : null,
         ];
+    }
+
+    /** @return array{type:?string,value:int,label:string,starts_at:?string,ends_at:?string} Diskon tiket ujian (disimpan di tabel settings, tanpa migrasi). */
+    public function ticketDiscount(): array
+    {
+        $d = (array) $this->get('ticket_discount', []);
+        $type = $d['type'] ?? null;
+
+        return [
+            'type' => in_array($type, ['percent', 'amount'], true) ? $type : null,
+            'value' => max(0, (int) ($d['value'] ?? 0)),
+            'label' => trim((string) ($d['label'] ?? '')),
+            'starts_at' => filled($d['starts_at'] ?? null) ? (string) $d['starts_at'] : null,
+            'ends_at' => filled($d['ends_at'] ?? null) ? (string) $d['ends_at'] : null,
+        ];
+    }
+
+    /** Simpan diskon tiket. Jenis kosong = diskon tiket dihapus. Waktu diisi admin di zona promo, disimpan UTC. */
+    public function saveTicketDiscount(?string $type, int $value, string $label, ?string $starts, ?string $ends): void
+    {
+        $tz = config('platform.promo.timezone', 'Asia/Jakarta');
+        $utc = fn (?string $v) => filled($v) ? \Illuminate\Support\Carbon::createFromFormat('Y-m-d\TH:i', $v, $tz)->utc()->toIso8601String() : null;
+
+        if (! in_array($type, ['percent', 'amount'], true) || $value <= 0) {
+            $this->put('ticket_discount', ['type' => null, 'value' => 0, 'label' => '', 'starts_at' => null, 'ends_at' => null]);
+
+            return;
+        }
+
+        $this->put('ticket_discount', ['type' => $type, 'value' => $value, 'label' => trim($label), 'starts_at' => $utc($starts), 'ends_at' => $utc($ends)]);
     }
 
     /** Simpan banner promo manual (dari form harga dan diskon). Kolom kosong berarti memakai isi otomatis dari diskon. */
@@ -158,6 +190,7 @@ class SiteSettings
             'eyebrow' => $t('eyebrow'), 'headline' => $t('headline'), 'prefix' => $t('prefix'),
             'number' => $t('number'), 'suffix' => $t('suffix'), 'cta' => $t('cta'),
             'url' => filled($d['promo_url'] ?? null) ? $d['promo_url'] : null,
+            'include' => array_values(array_map('strval', (array) ($d['promo_include'] ?? []))),
             'ends_at' => filled($d['promo_ends_at'] ?? null)
                 ? \Illuminate\Support\Carbon::parse($d['promo_ends_at'], config('platform.promo.timezone', 'Asia/Jakarta'))->utc()->toIso8601String()
                 : null,

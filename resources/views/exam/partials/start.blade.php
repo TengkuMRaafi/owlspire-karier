@@ -4,7 +4,7 @@
     $dark = ($tone ?? 'light') === 'dark';
     $avail = ($tickets ?? [])[$type->id] ?? 0;
     $fullCount = \App\Services\Exam\FullExamPlan::total($type->segments);
-    $price = (int) config('platform.exam.pass_price');
+    $price = app(\App\Services\Billing\Promo::class)->ticketPrice();
     $perPass = (int) config('platform.exam.pass_attempts', 2);
     $limited = $avail > 0 && $avail < 100000; // tiket (bukan Premium/staf): jatah terbatas
     $confirmMsg = 'Tiket ini punya jatah '.$perPass.'x ujian penuh per simulasi. Memulai sekarang memakai 1 kesempatan (sisa '.$avail.', jadi '.($avail - 1).' setelahnya). Kerjakan dengan sungguh-sungguh di tempat yang tenang dan siapkan waktunya sampai selesai. Kalau jatah habis, simulasi ini terkunci lagi.';

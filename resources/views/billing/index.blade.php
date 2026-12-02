@@ -18,8 +18,8 @@
         $botPrem = (int) config('platform.chatbot.premium_daily', 50);
         $ivFree = (int) config('platform.ai_tools.interview.free_daily', 1);
         $ivPrem = (int) config('platform.ai_tools.interview.premium_daily', 5);
-        $ticketSel = old('choice') === 'ticket' || $errors->has('exam_type_id') || $errors->has('quantity');
-        $sel = $plans->firstWhere('id', (int) old('plan_id', $cmpPlan?->id));
+        $ticketSel = old('choice') === 'ticket' || $errors->has('exam_type_id') || $errors->has('quantity') || (! old('choice') && ! empty($pickTicket));
+        $sel = $plans->firstWhere('id', (int) old('plan_id', $pickPlan ?: $cmpPlan?->id));
         $lama = fn ($p) => ($b = $lamaBulan[$p->interval] ?? 1) >= 12 ? intdiv($b, 12).' tahun' : $b.' bulan';
         $planSorted = $plans->sortBy(fn ($p) => [$lamaBulan[$p->interval] ?? 99, $p->finalPrice()]);
         $planOptions = $planSorted->mapWithKeys(fn ($p) => [$p->id => $lama($p).' · '.$fmt($p->finalPrice())])->all();
@@ -90,7 +90,7 @@
                 <tr>
                     <td class="cmp-blank"></td>
                     <th scope="col" class="cmp-tab is-free"><b>Rp 0</b><small>selamanya</small><span>Gratis</span></th>
-                    <th scope="col" class="cmp-tab is-tiket"><b>{{ $fmt($price) }}</b><small>per simulasi</small><span>Tiket</span></th>
+                    <th scope="col" class="cmp-tab is-tiket"><b>{{ $fmt($price) }}</b><small>@if ($ticket['live'])<s class="pr-old">{{ $fmt($ticket['price']) }}</s> @endif per simulasi</small><span>Tiket</span></th>
                     <th scope="col" class="cmp-tab is-prem"><b>{{ $cmpPlan ? $fmt($cmpPlan->finalPrice()) : '-' }}</b><small>{{ $cmpPlan ? ($cmpUnit[$cmpPlan->interval] ?? '') : 'segera hadir' }}</small><span>Premium</span></th>
                 </tr>
             </thead>
@@ -159,7 +159,7 @@
         </div>
 
         {{-- Satu form untuk Premium dan tiket. JS (billing.js) mengganti action: billing.plan atau billing.buy. --}}
-        <form method="POST" data-no-unsaved action="{{ route('billing.plan') }}" class="ck-grid" data-action-plan="{{ route('billing.plan') }}" data-action-ticket="{{ route('billing.buy') }}" data-plans="{{ json_encode($planData) }}" data-ticket-price="{{ $price }}">
+        <form method="POST" data-no-unsaved action="{{ route('billing.plan') }}" class="ck-grid" data-action-plan="{{ route('billing.plan') }}" data-action-ticket="{{ route('billing.buy') }}" data-plans="{{ json_encode($planData) }}" data-ticket-price="{{ $ticket['price'] }}" data-ticket-cut="{{ $ticket['live'] ? $ticket['cut'] : 0 }}" data-ticket-label="{{ $ticket['label'] ?: 'Diskon tiket' }}">
             @csrf
             <input type="hidden" name="ranking_shown" value="1">
             <div class="ck-main">
@@ -202,7 +202,8 @@
                                     <span class="ck-plan-name">Tiket simulasi<i class="ck-tag is-alt">Tanpa langganan</i></span>
                                     <span class="ck-plan-sub">Tiap tiket = {{ $perPass }}x ujian penuh untuk 1 simulasi, lengkap dengan passing grade dan peringkat.</span>
                                 </span>
-                                <span class="ck-plan-price"><b>{{ $fmt($price) }}</b><small class="ck-per">per tiket</small></span>
+                                <span class="ck-plan-price">@if ($ticket['live'])<s class="pr-old">{{ $fmt($ticket['price']) }}</s> @endif<b>{{ $fmt($price) }}</b><small class="ck-per">per tiket</small></span>
+                                @if ($ticket['live'])<span class="ck-save">Hemat {{ $ticket['percent'] }}%</span>@endif
                             </label>
                             <div class="ck-opts" data-tkt-opts @unless ($ticketSel) hidden @endunless>
                                 <div class="ck-ticket-pick">

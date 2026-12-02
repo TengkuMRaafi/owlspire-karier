@@ -89,7 +89,9 @@ if (sum) {
     const q = (s) => sum.querySelector(s);
     const form = sum.closest('form');
     const plans = JSON.parse(form.dataset.plans || '{}');
-    const unit = Number(form.dataset.ticketPrice) || 0;
+    const unit = Number(form.dataset.ticketPrice) || 0; // harga tiket normal
+    const unitCut = Number(form.dataset.ticketCut) || 0; // potongan per tiket yang sedang berjalan
+    const unitLabel = form.dataset.ticketLabel || 'Diskon tiket';
     const radios = [...form.querySelectorAll('input[name=choice]')];
     const premOpts = form.querySelector('[data-premium-opts]');
     const tktOpts = form.querySelector('[data-tkt-opts]');
@@ -120,7 +122,7 @@ if (sum) {
         let name, normal, cut = 0, total, label = 'Diskon';
         if (ticket) {
             const qty = Math.max(1, Number((val(tktOpts, 'quantity') || {}).value) || 1);
-            name = 'Tiket simulasi'; normal = total = unit * qty;
+            name = 'Tiket simulasi'; normal = unit * qty; cut = unitCut * qty; total = normal - cut; label = unitLabel;
             set(q('[data-sum-sim]'), lbl(tktOpts, 'exam_type_id'));
             set(q('[data-sum-qty]'), qty + ' tiket');
         } else if (pl) {

@@ -26,6 +26,8 @@ class PlanController extends Controller
             'tz' => config('platform.promo.timezone', 'Asia/Jakarta'),
             'discountTypes' => self::DISCOUNT_TYPES,
             'banner' => app(SiteSettings::class)->promoBanner(),
+            'ticket' => app(SiteSettings::class)->ticketDiscount(),
+            'ticketPrice' => (int) config('platform.exam.pass_price'),
         ]);
     }
 
@@ -136,6 +138,12 @@ class PlanController extends Controller
             'promo_prefix' => ['nullable', 'string', 'max:12'], 'promo_number' => ['nullable', 'string', 'max:12'],
             'promo_suffix' => ['nullable', 'string', 'max:12'], 'promo_cta' => ['nullable', 'string', 'max:24'],
             'promo_tone' => ['nullable', 'in:sunset,violet,emerald,ocean,gold,crimson'], 'promo_url' => ['nullable', 'url', 'max:255'], 'promo_ends_at' => ['nullable', 'date'],
+            'promo_include' => ['nullable', 'array'], 'promo_include.*' => ['string', 'max:40'],
+            'ticket_discount_type' => ['nullable', 'in:percent,amount'],
+            'ticket_discount_value' => ['nullable', 'integer', 'min:1', 'max:100000000'],
+            'ticket_discount_label' => ['nullable', 'string', 'max:60'],
+            'ticket_discount_starts_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'ticket_discount_ends_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
         ], [
             'plans.*.discount_starts_at.date_format' => 'Pilih tanggal dan jam mulai dari kalender.',
             'plans.*.discount_ends_at.date_format' => 'Pilih tanggal dan jam berakhir dari kalender.',
@@ -153,6 +161,9 @@ class PlanController extends Controller
             }
         }
 
+        // Diskon tiket diperiksa sebelum ada yang disimpan, supaya tidak tersimpan setengah-setengah.
+        $ticketArgs = $request->has('ticket_present') ? $this->ticketDiscountArgs($data) : null;
+
         foreach (Plan::all() as $plan) {
             if (! isset($data['plans'][$plan->id])) {
                 continue;
@@ -167,8 +178,17 @@ class PlanController extends Controller
         // Harga dan diskon paket 6 bulan ikut paket 3 bulan yang baru disimpan.
         Plan::syncFollowers();
 
+        // Diskon tiket ujian (hanya bila bagian tiket ada di form). Sudah diperiksa di atas.
+        if ($ticketArgs !== null) {
+            app(SiteSettings::class)->saveTicketDiscount(...$ticketArgs);
+        }
+
         // Banner promo ikut tersimpan dari form yang sama (hanya bila bagian banner ada di form). Isi otomatis datang dari diskon di atas.
         if ($request->has('promo_present')) {
+            // Semua item dicentang (atau tidak ada yang dicentang) = tanpa saringan, jadi diskon baru otomatis ikut tampil.
+            $keys = Plan::pluck('code')->push(\App\Services\Billing\Promo::TICKET)->all();
+            $chosen = array_values(array_intersect($keys, (array) ($data['promo_include'] ?? [])));
+            $data['promo_include'] = (count($chosen) === 0 || count($chosen) === count($keys)) ? null : $chosen;
             app(SiteSettings::class)->savePromoBanner($data, $request->boolean('promo_enabled'));
         }
 
@@ -181,6 +201,40 @@ class PlanController extends Controller
         $live = app(\App\Services\Billing\Promo::class)->banner() !== null;
 
         return redirect()->to(route('admin.payments'))->with('status', 'Harga dan diskon paket disimpan. Berlaku untuk pesanan berikutnya.'.($live ? ' Banner promo sudah tampil di situs.' : ''));
+    }
+
+    /** Periksa diskon tiket dari form Pembayaran (aturan sama dengan diskon paket) dan kembalikan argumen untuk SiteSettings::saveTicketDiscount. */
+    private function ticketDiscountArgs(array $data): array
+    {
+        $type = $data['ticket_discount_type'] ?? null;
+        $value = (int) ($data['ticket_discount_value'] ?? 0);
+        $price = (int) config('platform.exam.pass_price');
+
+        if (! $type && ! $value) {
+            return [null, 0, '', null, null];
+        }
+        if (! $type) {
+            throw ValidationException::withMessages(['ticket_discount_type' => 'Pilih jenis diskon tiket.']);
+        }
+        if (! $value) {
+            throw ValidationException::withMessages(['ticket_discount_value' => 'Isi besar diskon tiket.']);
+        }
+        if ($type === 'percent' && $value > 90) {
+            throw ValidationException::withMessages(['ticket_discount_value' => 'Diskon persen maksimal 90%.']);
+        }
+        if ($type === 'amount' && $price - $value < Plan::MIN_PAYABLE) {
+            throw ValidationException::withMessages(['ticket_discount_value' => 'Potongan terlalu besar. Harga tiket akhir minimal Rp '.number_format(Plan::MIN_PAYABLE, 0, ',', '.').'.']);
+        }
+
+        $tz = config('platform.promo.timezone', 'Asia/Jakarta');
+        $at = fn (?string $v) => $v ? Carbon::createFromFormat('Y-m-d\TH:i', $v, $tz) : null;
+        $starts = $at($data['ticket_discount_starts_at'] ?? null);
+        $ends = $at($data['ticket_discount_ends_at'] ?? null);
+        if ($starts && $ends && $ends->lte($starts)) {
+            throw ValidationException::withMessages(['ticket_discount_ends_at' => 'Waktu berakhir harus setelah waktu mulai.']);
+        }
+
+        return [$type, $value, (string) ($data['ticket_discount_label'] ?? ''), $data['ticket_discount_starts_at'] ?? null, $data['ticket_discount_ends_at'] ?? null];
     }
 
     public function benefits()
