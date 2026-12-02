@@ -68,22 +68,50 @@ class TrafficDashboardTest extends TestCase
         $this->assertNull(PageView::first()->city);
     }
 
-    public function test_dashboard_menampilkan_traffic_jam_klik_profesi_dan_kota(): void
+    public function test_asal_dan_perangkat_dicatat_dari_referer_utm_dan_user_agent(): void
+    {
+        $iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
+        $windows = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36';
+
+        $this->withHeaders(['User-Agent' => $iphone, 'Referer' => 'https://www.google.com/'])->get('/')->assertOk();
+        $this->withHeaders(['User-Agent' => $windows])->get('/?utm_source=whatsapp')->assertOk();
+        $this->withHeaders(['User-Agent' => $windows, 'Referer' => 'https://l.instagram.com/?u=x'])->get('/')->assertOk();
+        $this->withHeaders(['User-Agent' => $windows, 'Referer' => ''])->get('/')->assertOk(); // header Referer dari request sebelumnya terbawa, jadi dikosongkan
+
+        $this->assertSame(['Google', 'WhatsApp', 'Instagram', 'Langsung'], PageView::orderBy('id')->pluck('source')->all());
+        $this->assertSame(['mobile', 'desktop', 'desktop', 'desktop'], PageView::orderBy('id')->pluck('device')->all());
+    }
+
+    public function test_dashboard_menampilkan_satu_kartu_traffic_dengan_kota_asal_menu_dan_perangkat(): void
     {
         $career = Career::listed()->firstOrFail();
         // 14.30 WIB = 07.30 UTC
         foreach (range(1, 3) as $i) {
-            PageView::create(['visited_at' => now('Asia/Jakarta')->setTime(14, 30)->utc(), 'path' => '/karier/x', 'career_id' => $career->id, 'visitor' => str_repeat((string) $i, 40), 'city' => 'Kota Pekanbaru', 'region' => 'Riau', 'country' => 'ID']);
+            PageView::create(['visited_at' => now('Asia/Jakarta')->setTime(14, 30)->utc(), 'path' => '/karier/x', 'career_id' => $career->id, 'visitor' => str_repeat((string) $i, 40), 'city' => 'Kota Pekanbaru', 'region' => 'Riau', 'country' => 'ID', 'source' => 'Instagram', 'device' => 'mobile']);
         }
-        PageView::create(['visited_at' => now('Asia/Jakarta')->setTime(14, 5)->utc(), 'path' => '/', 'visitor' => str_repeat('9', 40), 'city' => 'Jepara', 'region' => 'Central Java', 'country' => 'ID']);
+        PageView::create(['visited_at' => now('Asia/Jakarta')->setTime(14, 5)->utc(), 'path' => '/simulasi/cpns', 'visitor' => str_repeat('9', 40), 'city' => 'Jepara', 'region' => 'Central Java', 'country' => 'ID', 'source' => 'Google', 'device' => 'desktop']);
 
         $admin = User::factory()->create(['role' => 'admin']);
         $res = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
 
-        $res->assertSee('Traffic per hari', false)->assertSee('Klik terbanyak per profesi')->assertSee('Kota / Kabupaten')
+        $res->assertSee('Traffic pengunjung')->assertSee('Klik terbanyak per profesi')
             ->assertSee($career->name)->assertSee('Pekanbaru, Riau')->assertSee('Jepara, Central Java')
-            ->assertSee('14.00-14.59')            // jam tersibuk menurut WIB, bukan UTC
-            ->assertDontSee('Komposisi paket');
+            ->assertSee('14.00')                  // jam tersibuk menurut WIB, bukan UTC
+            ->assertSee('Instagram')->assertSee('Google')
+            ->assertSee('Detail profesi')->assertSee('Simulasi ujian')
+            ->assertSee('Komputer')->assertSee('HP')
+            ->assertDontSee('Traffic per hari')->assertDontSee('Komposisi paket');
+    }
+
+    public function test_tab_dan_rentang_dari_alamat_dipakai_dan_yang_tidak_valid_diabaikan(): void
+    {
+        PageView::create(['visited_at' => now(), 'path' => '/', 'visitor' => 'a', 'source' => 'Google', 'device' => 'mobile']);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get(route('admin.dashboard', ['traffic' => 30, 'tab' => 'menu']))->assertOk()
+            ->assertSee('id="tf-t-menu" class="tf-r" value="menu" checked', false);
+        $this->actingAs($admin)->get(route('admin.dashboard', ['tab' => 'ngawur']))->assertOk()
+            ->assertSee('id="tf-t-kota" class="tf-r" value="kota" checked', false);
     }
 
     public function test_dashboard_tanpa_data_dan_rentang_tidak_valid_tetap_aman(): void

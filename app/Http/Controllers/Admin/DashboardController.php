@@ -54,6 +54,7 @@ class DashboardController extends Controller
             ],
             'business' => $business,
             'waiting' => ! $business ? 0 : Order::where('status', 'pending')->whereNotNull('meta->claimed_at')->count(),
+            'tab' => in_array($request->query('tab'), ['kota', 'asal', 'menu', 'perangkat'], true) ? $request->query('tab') : 'kota',
             'traffic' => $traffic->summary((int) $request->query('traffic', TrafficReport::RANGES[0])),
             'series' => $series,
             'seriesMax' => max(1, $series->max('attempts'), $series->max('users')),

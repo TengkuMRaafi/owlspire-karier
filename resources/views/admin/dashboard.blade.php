@@ -141,11 +141,8 @@
             @include('admin.partials.traffic-careers')
         </div>
 
-        {{-- Traffic: kapan web dibuka (hari x jam) dan dari kota/kabupaten mana --}}
-        <div class="pn-split">
-            @include('admin.partials.traffic-hours')
-            @include('admin.partials.traffic-cities')
-        </div>
+        {{-- Traffic: satu kartu (kunjungan per hari, jam ramai, kota, asal, menu, perangkat) --}}
+        @include('admin.partials.traffic-card')
 
         <div @class(['pn-split', 'is-even'])>
             @if ($business)

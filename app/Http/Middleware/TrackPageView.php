@@ -74,6 +74,52 @@ class TrackPageView
             'city' => $geo['city'] ?? null,
             'region' => $geo['region'] ?? null,
             'country' => $geo['country'] ?? null,
+            'source' => $this->source($request),
+            'device' => $this->device((string) $request->userAgent()),
         ]);
+    }
+
+    /** Asal pengunjung: ?utm_source=... lebih dulu (mis. tautan yang kamu bagikan), lalu situs perujuk (Referer); kosong = Langsung. */
+    private function source(Request $request): string
+    {
+        $utm = strtolower(trim((string) $request->query('utm_source', $request->query('ref', ''))));
+        if ($utm !== '' && preg_match('/^[a-z0-9._\- ]{1,30}$/', $utm)) {
+            return $this->sourceName($utm);
+        }
+
+        $host = strtolower((string) parse_url((string) $request->headers->get('referer'), PHP_URL_HOST));
+        $host = preg_replace('/^(www\.|m\.|l\.|lm\.|mobile\.)/', '', $host);
+        if ($host === '' || $host === strtolower(preg_replace('/^www\./', '', (string) $request->getHost()))) {
+            return 'Langsung'; // tanpa perujuk, atau pindah halaman di web sendiri
+        }
+
+        return $this->sourceName($host);
+    }
+
+    private function sourceName(string $key): string
+    {
+        $map = [
+            'google' => 'Google', 'bing' => 'Bing', 'duckduckgo' => 'DuckDuckGo', 'yahoo' => 'Yahoo',
+            'instagram' => 'Instagram', 'facebook' => 'Facebook', 'fb' => 'Facebook', 'tiktok' => 'TikTok',
+            'whatsapp' => 'WhatsApp', 'wa.me' => 'WhatsApp', 'telegram' => 'Telegram', 't.me' => 'Telegram',
+            'twitter' => 'X (Twitter)', 't.co' => 'X (Twitter)', 'x.com' => 'X (Twitter)', 'linkedin' => 'LinkedIn',
+            'youtube' => 'YouTube', 'youtu.be' => 'YouTube', 'threads' => 'Threads', 'line.me' => 'LINE',
+        ];
+        foreach ($map as $needle => $name) {
+            if (str_contains($key, $needle)) {
+                return $name;
+            }
+        }
+
+        return mb_substr($key, 0, 40);
+    }
+
+    private function device(string $agent): string
+    {
+        if (preg_match('/ipad|tablet|kindle|silk|(android(?!.*mobile))/i', $agent)) {
+            return 'tablet';
+        }
+
+        return preg_match('/mobi|iphone|ipod|android|windows phone/i', $agent) ? 'mobile' : 'desktop';
     }
 }
