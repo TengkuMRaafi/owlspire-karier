@@ -41,11 +41,6 @@
             <span class="pb-main">
                 <span class="pb-top">
                     <small class="pb-eyebrow" data-pv="eyebrow">{{ $pb['eyebrow'] }}</small>
-                    @if ($pv)
-                        <span class="pb-left" data-pv="left" hidden>Berakhir dalam <time data-pv="left-t"></time></span>
-                    @elseif ($pb['ends_at'])
-                        <span class="pb-left">Berakhir dalam <time data-promo-countdown="{{ $pb['ends_at']->getTimestamp() * 1000 }}" datetime="{{ $pb['ends_at']->toIso8601String() }}">{{ $pb['ends_at']->diffForHumans(null, true) }}</time></span>
-                    @endif
                 </span>
                 <span class="pb-row">
                     <b class="pb-head" data-pv="headline">{{ $pb['headline'] }}</b>
@@ -78,9 +73,6 @@
                         <strong data-pb-cnt>{{ $pb['number'] }}</strong>
                         @if ($pb['suffix'] !== '')<small>{{ $pb['suffix'] }}</small>@endif
                     </div>
-                @endif
-                @if ($pb['ends_at'])
-                    <p class="pb-pop-left">Berakhir dalam <time data-pb-cd="{{ $pb['ends_at']->getTimestamp() * 1000 }}" datetime="{{ $pb['ends_at']->toIso8601String() }}">{{ $pb['ends_at']->diffForHumans(null, true) }}</time></p>
                 @endif
                 <a href="{{ $pb['url'] }}" class="pb-pop-cta">{{ $pb['cta'] }}</a>
                 <button type="button" class="pb-pop-later" data-pb-close>Nanti saja</button>

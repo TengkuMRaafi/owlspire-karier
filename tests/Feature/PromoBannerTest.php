@@ -59,7 +59,7 @@ class PromoBannerTest extends TestCase
     {
         $site = app(SiteSettings::class);
         $site->put('promo_banner', ['enabled' => true, 'tone' => 'sunset', 'headline' => 'Diskon Kilat', 'number' => '75%', 'ends_at' => now()->addDay()->toIso8601String()]);
-        $this->get('/')->assertOk()->assertSee('pb-bar', false)->assertSee('data-promo-countdown', false)->assertDontSee('data-promo-close', false);
+        $this->get('/')->assertOk()->assertSee('pb-bar', false)->assertDontSee('Berakhir dalam')->assertDontSee('data-promo-close', false);
 
         $site->put('promo_banner', ['enabled' => true, 'tone' => 'sunset', 'headline' => 'Diskon Kilat', 'number' => '75%', 'ends_at' => now()->subHour()->toIso8601String()]);
         $this->get('/')->assertOk()->assertDontSee('pb-bar', false);

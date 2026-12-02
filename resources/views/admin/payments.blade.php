@@ -39,7 +39,8 @@
     .dv-st.is-soon { background: #fef3c7; color: #92400e; }
     .dv-g { display: grid; gap: .8rem 1rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
     .dv-g .is-wide { grid-column: 1 / -1; }
-    .dv-g.is-none { opacity: .55; }
+    .dv-g .dv-dep.is-off { opacity: .45; }
+    .dv-g.is-follow { opacity: .45; pointer-events: none; }
     .dv-follow { margin: 0; font-size: .8rem; color: var(--color-graphite-500, #667794); }
     .dv-sub { margin: 0; font-size: .95rem; font-weight: 800; }
     .dv-note { margin: 0; font-size: .78rem; color: var(--color-graphite-500, #667794); }
@@ -79,55 +80,54 @@
                 $isFollow = $canFollow && (bool) (old('plans') ? old("plans.{$p->id}.follow_quarter") : $p->follow_quarter);
                 $type = (string) old($k.'discount_type', $p->discount_type);
             @endphp
-            <section class="dv-plan" data-dv-plan data-code="{{ $p->code }}" data-name="{{ $p->name }}" data-period="{{ $periods[$p->interval] ?? '' }}" data-factor="{{ $isFollow ? ($factor[$p->interval] ?? 1) : 0 }}">
+            <section class="dv-plan" data-dv-plan data-code="{{ $p->code }}" data-name="{{ $p->name }}" data-x="{{ $canFollow ? ($factor[$p->interval] ?? 1) : 0 }}">
                 <div class="dv-plan-h">
                     <b>{{ $p->name }} <small>({{ $periods[$p->interval] ?? $p->interval }})</small></b>
                     <span class="dv-st" data-dv-st></span>
                 </div>
                 @if ($p->is_active) <input type="hidden" name="plans[{{ $p->id }}][is_active]" value="1"> @endif
-                @if ($isFollow) <input type="hidden" name="plans[{{ $p->id }}][follow_quarter]" value="1"> @endif
 
                 <div class="dv-g">
                     <div class="ui-field">
                         <label for="dv-price-{{ $p->id }}">Harga normal (Rp)</label>
                         <input id="dv-price-{{ $p->id }}" type="number" min="0" name="plans[{{ $p->id }}][price]" value="{{ old($k.'price', $p->price) }}" class="ui-input" required data-dv-price @readonly($isFollow)>
                     </div>
-                    @if ($isFollow)
-                        <p class="dv-follow is-wide" style="align-self:end">Ikut harga dan diskon paket 3 bulan (otomatis {{ $factor[$p->interval] ?? 1 }}x). Ubah di paket 3 bulan.</p>
-                    @else
-                        <div class="ui-field">
-                            <label for="dt-{{ $p->id }}">Jenis diskon</label>
-                            <x-dropdown :name="'plans['.$p->id.'][discount_type]'" :id="'dt-'.$p->id" block all="Tanpa diskon" aria="Jenis diskon" :options="$discountTypes" :value="$type" />
-                            @error($k.'discount_type')<small class="text-red-700">{{ $message }}</small>@enderror
+                    @if ($canFollow)
+                        <div class="ui-field" style="align-self:end">
+                            <label class="au-remember"><input type="checkbox" name="plans[{{ $p->id }}][follow_quarter]" value="1" @checked($isFollow) data-dv-follow> Ikuti harga dan diskon paket 3 bulan <small>(otomatis {{ $factor[$p->interval] ?? 1 }}x)</small></label>
                         </div>
                     @endif
                 </div>
 
-                @unless ($isFollow)
-                    <div class="dv-g @if ($type === '') is-none @endif" data-dv-fields>
-                        <div class="ui-field">
-                            <label for="dv-val-{{ $p->id }}">Besar diskon</label>
-                            <input id="dv-val-{{ $p->id }}" type="number" min="1" inputmode="numeric" name="plans[{{ $p->id }}][discount_value]" value="{{ old($k.'discount_value', $p->discount_value) }}" class="ui-input" placeholder="mis. 30" data-dv-value @disabled($type === '')>
-                            @error($k.'discount_value')<small class="text-red-700">{{ $message }}</small>@enderror
-                        </div>
-                        <div class="ui-field">
-                            <label for="dv-lb-{{ $p->id }}">Nama promo</label>
-                            <input id="dv-lb-{{ $p->id }}" maxlength="60" name="plans[{{ $p->id }}][discount_label]" value="{{ old($k.'discount_label', $p->discount_label) }}" class="ui-input" placeholder="mis. Promo Akhir Tahun" data-dv-label @disabled($type === '')>
-                        </div>
-                        <div class="ui-field">
-                            <label for="dv-st-{{ $p->id }}">Mulai</label>
-                            <input id="dv-st-{{ $p->id }}" type="datetime-local" name="plans[{{ $p->id }}][discount_starts_at]" value="{{ old($k.'discount_starts_at', $fmtAt($p->discount_starts_at)) }}" class="ui-input" data-dv-start @disabled($type === '')>
-                            <small>Kosong = langsung berlaku.</small>
-                            @error($k.'discount_starts_at')<small class="text-red-700">{{ $message }}</small>@enderror
-                        </div>
-                        <div class="ui-field">
-                            <label for="dv-en-{{ $p->id }}">Berakhir</label>
-                            <input id="dv-en-{{ $p->id }}" type="datetime-local" name="plans[{{ $p->id }}][discount_ends_at]" value="{{ old($k.'discount_ends_at', $fmtAt($p->discount_ends_at)) }}" class="ui-input" data-dv-end @disabled($type === '')>
-                            <small>Lewat waktu ini diskon hilang sendiri. Zona waktu {{ $tz }}.</small>
-                            @error($k.'discount_ends_at')<small class="text-red-700">{{ $message }}</small>@enderror
-                        </div>
+                <div class="dv-g" data-dv-disc>
+                    <div class="ui-field">
+                        <label for="dt-{{ $p->id }}">Jenis diskon</label>
+                        <x-dropdown :name="'plans['.$p->id.'][discount_type]'" :id="'dt-'.$p->id" block all="Tanpa diskon" aria="Jenis diskon" :options="$discountTypes" :value="$type" />
+                        @error($k.'discount_type')<small class="text-red-700">{{ $message }}</small>@enderror
                     </div>
-                @endunless
+                    <div class="ui-field dv-dep">
+                        <label for="dv-val-{{ $p->id }}">Besar diskon</label>
+                        <input id="dv-val-{{ $p->id }}" type="number" min="1" inputmode="numeric" name="plans[{{ $p->id }}][discount_value]" value="{{ old($k.'discount_value', $p->discount_value) }}" class="ui-input" placeholder="mis. 30" data-dv-value>
+                        @error($k.'discount_value')<small class="text-red-700">{{ $message }}</small>@enderror
+                    </div>
+                    <div class="ui-field dv-dep">
+                        <label for="dv-lb-{{ $p->id }}">Nama promo</label>
+                        <input id="dv-lb-{{ $p->id }}" maxlength="60" name="plans[{{ $p->id }}][discount_label]" value="{{ old($k.'discount_label', $p->discount_label) }}" class="ui-input" placeholder="mis. Promo Akhir Tahun" data-dv-label>
+                    </div>
+                    <div class="ui-field dv-dep">
+                        <label for="dv-st-{{ $p->id }}">Mulai</label>
+                        <input id="dv-st-{{ $p->id }}" type="datetime-local" name="plans[{{ $p->id }}][discount_starts_at]" value="{{ old($k.'discount_starts_at', $fmtAt($p->discount_starts_at)) }}" class="ui-input" data-dv-start>
+                        <small>Kosong = langsung berlaku.</small>
+                        @error($k.'discount_starts_at')<small class="text-red-700">{{ $message }}</small>@enderror
+                    </div>
+                    <div class="ui-field dv-dep">
+                        <label for="dv-en-{{ $p->id }}">Berakhir</label>
+                        <input id="dv-en-{{ $p->id }}" type="datetime-local" name="plans[{{ $p->id }}][discount_ends_at]" value="{{ old($k.'discount_ends_at', $fmtAt($p->discount_ends_at)) }}" class="ui-input" data-dv-end>
+                        <small>Lewat waktu ini diskon hilang sendiri. Zona waktu {{ $tz }}.</small>
+                        @error($k.'discount_ends_at')<small class="text-red-700">{{ $message }}</small>@enderror
+                    </div>
+                </div>
+                @if ($canFollow)<p class="dv-follow" data-dv-follownote hidden>Harga dan diskon paket ini mengikuti paket 3 bulan. Hilangkan centang di atas untuk mengatur sendiri.</p>@endif
             </section>
         @endforeach
 
@@ -192,7 +192,6 @@
                         <div class="pb-pop-off" data-pp="off">
                             <small data-pp="prefix"></small><strong data-pp="number"></strong><small data-pp="suffix"></small>
                         </div>
-                        <p class="pb-pop-left" data-pp="left" hidden>Berakhir dalam <time data-pp="left-t"></time></p>
                         <span class="pb-pop-cta" data-pp="cta"></span>
                         <span class="pb-pop-later">Nanti saja</span>
                     </div>
@@ -220,14 +219,16 @@
     const at = (el) => (el && !el.disabled && el.value ? new Date(el.value) : null);
     const tabBtns = [...document.querySelectorAll('[data-tab]')];
 
+    const followOf = (box) => { const c = q(box, '[data-dv-follow]'); return c && c.checked ? Number(box.dataset.x) || 0 : 0; };
+
     // Hitung satu paket: harga normal, potongan, status (none | soon | live | ended), waktu mulai/berakhir.
     function calc(box) {
-        const factor = Number(box.dataset.factor) || 0;
+        const factor = followOf(box);
         let src = box, mult = 1;
         if (factor) { src = plans.find((b) => b.dataset.code === 'premium-3m') || box; mult = factor; }
         const price = (factor ? num(q(src, '[data-dv-price]')) * mult : num(q(box, '[data-dv-price]')));
         const typeEl = q(src, '[name$="[discount_type]"]');
-        const type = typeEl ? typeEl.value : '';
+        const type = typeEl && !typeEl.disabled ? typeEl.value : '';
         let v = num(q(src, '[data-dv-value]'));
         if (type === 'amount') v *= mult;
         let cut = 0;
@@ -240,11 +241,22 @@
         return { box, price, cut, pct: price > 0 ? Math.floor(cut / price * 100) : 0, status, start, end, label: txt(q(src, '[data-dv-label]')) };
     }
 
-    function timeLeft(end) {
-        const ms = end ? end.getTime() - Date.now() : 0;
-        if (!(ms > 0)) return '';
-        const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
-        return d > 0 ? d + ' hari ' + h + ' jam' : (h > 0 ? h + ' jam ' + (m % 60) + ' menit' : (m % 60) + ' menit');
+    // Keadaan isian tiap paket dihitung ulang dari nilainya setiap ada perubahan:
+    // ikut paket 3 bulan = isian diskon dikunci; "Tanpa diskon" = isian dikosongkan dan dikunci; pilih jenis = isian terbuka.
+    function syncState() {
+        plans.forEach((box) => {
+            const follow = followOf(box), type = q(box, '[name$="[discount_type]"]');
+            const price = q(box, '[data-dv-price]'), disc = q(box, '[data-dv-disc]'), note = q(box, '[data-dv-follownote]');
+            if (price) price.readOnly = !!follow;
+            if (note) note.hidden = !follow;
+            disc.classList.toggle('is-follow', !!follow);
+            if (type) type.disabled = !!follow; // paket yang ikut tidak mengirim diskonnya sendiri
+            const none = !follow && (!type || type.value === '');
+            disc.querySelectorAll('.dv-dep').forEach((f) => {
+                f.classList.toggle('is-off', none);
+                f.querySelectorAll('input').forEach((i) => { if (none) i.value = ''; i.disabled = none || !!follow; });
+            });
+        });
     }
 
     const bar = q(side, '.pb-bar'), pop = q(side, '[data-dv-pop]');
@@ -253,6 +265,7 @@
     const man = (n) => { const e = form.elements['promo_' + n]; return e ? e.value.trim() : ''; };
 
     function render() {
+        syncState();
         const rows = plans.map(calc);
         // Kolom diskon redup dan kosong bila "Tanpa diskon".
         plans.forEach((b, i) => {
@@ -289,7 +302,6 @@
         const auto = { eyebrow: 'Penawaran terbaik', headline: act ? (act.label || 'Diskon Premium') : 'Diskon spesial', prefix: pcts.size > 1 ? 'Hingga' : '', number: act ? act.pct + '%' : '50%', suffix: 'OFF', cta: 'Ambil diskon' };
         const pick = (k) => (manual && man(k)) || auto[k];
         const mEnd = manual && man('ends_at') ? new Date(man('ends_at')) : null;
-        const end = manual ? mEnd : (act ? act.end : null);
 
         const stage = q(side, '[data-dv-stage]'), empty = q(side, '[data-dv-empty]'), state = q(side, '[data-dv-state]');
         const showing = !!act || (manual && !(mEnd && mEnd < new Date()));
@@ -310,23 +322,11 @@
         ['eyebrow', 'headline', 'cta', 'prefix', 'number', 'suffix'].forEach((k) => { put(bar, 'data-pv', k, pick(k)); put(pop, 'data-pp', k, pick(k)); });
         hide(bar, 'data-pv', 'prefix', !pick('prefix')); hide(bar, 'data-pv', 'suffix', !pick('suffix')); hide(bar, 'data-pv', 'off', !pick('number'));
         hide(pop, 'data-pp', 'prefix', !pick('prefix')); hide(pop, 'data-pp', 'suffix', !pick('suffix')); hide(pop, 'data-pp', 'off', !pick('number'));
-        const left = timeLeft(end);
-        put(bar, 'data-pv', 'left-t', left); hide(bar, 'data-pv', 'left', !left);
-        put(pop, 'data-pp', 'left-t', left); hide(pop, 'data-pp', 'left', !left);
-    }
-
-    // "Tanpa diskon": semua isian diskon paket itu dikosongkan dan dikunci, tersisa harga normal.
-    function syncNone(e) {
-        const hidden = e.target.closest('[name$="[discount_type]"]');
-        if (!hidden) return;
-        const box = hidden.closest('[data-dv-plan]'), f = q(box, '[data-dv-fields]');
-        const none = hidden.value === '';
-        f.classList.toggle('is-none', none);
-        f.querySelectorAll('input').forEach((i) => { if (none) i.value = ''; i.disabled = none; });
     }
 
     form.addEventListener('input', render);
-    form.addEventListener('change', (e) => { syncNone(e); setTimeout(render, 0); });
+    form.addEventListener('change', () => setTimeout(render, 0));
+    form.addEventListener('click', () => setTimeout(render, 0)); // dropdown kustom: pastikan pilihan terbaca
     tabBtns.forEach((b) => b.addEventListener('click', () => {
         tabBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         side.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
