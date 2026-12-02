@@ -16,7 +16,7 @@ class PaymentsMenuTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($admin)->get(route('admin.payments'))->assertOk()
-            ->assertSee('Atur harga dan diskon')->assertSee('Banner promo')->assertSee('Simpan harga dan diskon');
+            ->assertSee('Pratinjau')->assertSee('Tampilan banner dan popup')->assertSee('Simpan diskon');
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Pembayaran')->assertSee(route('admin.payments'), false);
     }
 

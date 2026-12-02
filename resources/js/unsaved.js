@@ -19,21 +19,9 @@ const snap = (f) => JSON.stringify([...new FormData(f)].filter(([k, v]) => k !==
 const dirtyForms = () => [...forms].filter(([f, s]) => f.isConnected && snap(f) !== s).map(([f]) => f);
 const isDirty = () => !leaving && dirtyForms().length > 0;
 
+// Tidak ada tulisan peringatan di dekat tombol simpan; peringatannya cukup lewat pop up saat keluar halaman.
 function hint() {
-    const dirty = new Set(dirtyForms());
-    forms.forEach((_, f) => {
-        let el = f.querySelector('[data-unsaved-hint]');
-        if (dirty.has(f) && !el) {
-            const btn = f.querySelector('[type=submit]');
-            if (!btn) return;
-            el = document.createElement('small');
-            el.dataset.unsavedHint = '';
-            el.textContent = 'Ada perubahan yang belum disimpan';
-            el.style.cssText = 'color:#b45309;font-weight:600;margin-right:.75rem';
-            btn.parentNode.insertBefore(el, btn);
-        } else if (!dirty.has(f) && el) el.remove();
-    });
-    if (dirty.size && !sentinel) { history.pushState({ unsaved: 1 }, ''); sentinel = true; }
+    if (dirtyForms().length && !sentinel) { history.pushState({ unsaved: 1 }, ''); sentinel = true; }
 }
 
 const ask = () => confirmBox({

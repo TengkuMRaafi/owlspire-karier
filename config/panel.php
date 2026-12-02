@@ -31,7 +31,6 @@ return [
                 ['label' => 'Video belajar', 'route' => 'admin.learning.index', 'icon' => 'play', 'match' => ['admin.learning.*'], 'area' => 'learning'],
                 ['label' => 'Broadcast', 'route' => 'admin.broadcast.index', 'icon' => 'mail', 'match' => ['admin.broadcast.*'], 'area' => 'broadcast'],
                 ['label' => 'Pembayaran', 'route' => 'admin.payments', 'icon' => 'card', 'match' => ['admin.payments', 'admin.plans.*'], 'area' => 'system'],
-                ['label' => 'Diskon', 'route' => 'admin.discounts', 'icon' => 'ticket', 'match' => ['admin.discounts'], 'area' => 'system'],
             ]],
             ['label' => 'Bisnis', 'items' => [
                 ['label' => 'Pesanan', 'route' => 'admin.orders.index', 'icon' => 'cart', 'match' => ['admin.orders.*'], 'badge' => 'orders', 'area' => 'orders'],

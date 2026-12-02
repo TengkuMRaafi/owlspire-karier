@@ -18,20 +18,10 @@ class PlanController extends Controller
 
     private const DISCOUNT_TYPES = ['percent' => 'Persen (%)', 'amount' => 'Potongan rupiah (Rp)'];
 
-    /** Menu Pembayaran: gateway, paket Premium, harga, diskon, dan banner promo. */
+    /** Menu Pembayaran: harga dan diskon paket di kiri, pratinjau banner atas dan popup di kanan. Simpan lewat prices(). */
     public function index()
     {
         return view('admin.payments', [
-            'plans' => Plan::orderBy('price')->get(),
-            // Kunci rahasia tidak pernah ditampilkan; hanya status terisi atau belum.
-            'filled' => fn (?string $v) => filled($v),
-        ]);
-    }
-
-    /** Halaman Diskon: isian di kiri, pratinjau banner atas dan popup di kanan. Simpan lewat prices() (aturan sama). */
-    public function discounts()
-    {
-        return view('admin.discounts', [
             'plans' => Plan::orderBy('price')->get(),
             'tz' => config('platform.promo.timezone', 'Asia/Jakarta'),
             'discountTypes' => self::DISCOUNT_TYPES,
@@ -145,7 +135,6 @@ class PlanController extends Controller
             'promo_eyebrow' => ['nullable', 'string', 'max:30'], 'promo_headline' => ['nullable', 'string', 'max:40'],
             'promo_prefix' => ['nullable', 'string', 'max:12'], 'promo_number' => ['nullable', 'string', 'max:12'],
             'promo_suffix' => ['nullable', 'string', 'max:12'], 'promo_cta' => ['nullable', 'string', 'max:24'],
-            'back' => ['nullable', 'in:discounts,payments'],
             'promo_tone' => ['nullable', 'in:sunset,violet,emerald,ocean,gold,crimson'], 'promo_url' => ['nullable', 'url', 'max:255'], 'promo_ends_at' => ['nullable', 'date'],
         ], [
             'plans.*.discount_starts_at.date_format' => 'Pilih tanggal dan jam mulai dari kalender.',
@@ -191,9 +180,7 @@ class PlanController extends Controller
 
         $live = app(\App\Services\Billing\Promo::class)->banner() !== null;
 
-        $back = $request->input('back') === 'discounts' ? route('admin.discounts') : route('admin.payments');
-
-        return redirect()->to($back)->with('status', 'Harga dan diskon paket disimpan. Berlaku untuk pesanan berikutnya.'.($live ? ' Banner promo sudah tampil di situs.' : ''));
+        return redirect()->to(route('admin.payments'))->with('status', 'Harga dan diskon paket disimpan. Berlaku untuk pesanan berikutnya.'.($live ? ' Banner promo sudah tampil di situs.' : ''));
     }
 
     public function benefits()
