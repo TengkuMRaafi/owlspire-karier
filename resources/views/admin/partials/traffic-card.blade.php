@@ -116,7 +116,7 @@
                     <div class="tf-p tf-p-menu">
                         @if ($traffic['menus'])
                             <p class="tf-cap">Menu yang paling banyak dibuka (jumlah orang, 1 IP dihitung 1).</p>
-                            <div class="tf-fill"><ol class="tf-rank tf-scroll" tabindex="0" aria-label="Daftar menu yang dibuka">
+                            <ol class="tf-rank tf-scroll" tabindex="0" aria-label="Daftar menu yang dibuka">
                                 @foreach ($traffic['menus'] as $c)
                                     <li>
                                         <span class="no">{{ $loop->iteration }}</span>
@@ -125,7 +125,7 @@
                                         <span class="bar" aria-hidden="true"><i style="--w: {{ $c['share'] }}%"></i></span>
                                     </li>
                                 @endforeach
-                            </ol></div>
+                            </ol>
                         @else
                             <p class="tf-empty">Belum ada halaman yang dibuka.</p>
                         @endif

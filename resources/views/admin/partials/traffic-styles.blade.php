@@ -90,16 +90,15 @@
     body .ad-dash .tf-r { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     body .ad-dash .tf-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .2rem; padding: .2rem; border-radius: .8rem; background: var(--color-graphite-100, #edf0f5); }
     body .ad-dash .tf-tabs label { display: block; padding: .4rem .2rem; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; border-radius: .6rem; cursor: pointer; font-size: .76rem; font-weight: 700; color: var(--color-graphite-600, #4a5a73); }
-    /* Semua panel menumpuk di satu sel grid: tinggi kartu tetap sama di setiap tab (mengikuti panel Kota), tidak melompat saat ganti tab. */
-    body .ad-dash .tf-panels { display: grid; margin-top: .8rem; }
-    body .ad-dash .tf-p { display: flex; flex-direction: column; grid-area: 1 / 1; min-width: 0; visibility: hidden; pointer-events: none; }
-    @media (min-width: 900px) { body .ad-dash .tf-panels { min-height: 25rem; } }
+    /* Hanya panel aktif yang memakai ruang: tinggi kartu mengikuti isi tab yang dipilih, tanpa ruang kosong di bawah. */
+    body .ad-dash .tf-panels { margin-top: .8rem; }
+    body .ad-dash .tf-p { display: none; min-width: 0; }
     body .ad-dash #tf-t-kota:checked ~ .tf-tabs label[for="tf-t-kota"],
     body .ad-dash #tf-t-menu:checked ~ .tf-tabs label[for="tf-t-menu"],
     body .ad-dash #tf-t-perangkat:checked ~ .tf-tabs label[for="tf-t-perangkat"] { background: #fff; color: var(--color-accent-700, #2f58b0); box-shadow: 0 1px 3px rgb(31 42 61 / .12); }
     body .ad-dash #tf-t-kota:checked ~ .tf-panels .tf-p-kota,
     body .ad-dash #tf-t-menu:checked ~ .tf-panels .tf-p-menu,
-    body .ad-dash #tf-t-perangkat:checked ~ .tf-panels .tf-p-perangkat { visibility: visible; pointer-events: auto; }
+    body .ad-dash #tf-t-perangkat:checked ~ .tf-panels .tf-p-perangkat { display: block; }
     body .ad-dash .tf-r:focus-visible ~ .tf-tabs label { outline: 0; }
     body .ad-dash .tf-p .tf-rank li { padding: .42rem 0; }
     body .ad-dash .tf-p .tf-note { margin-top: .6rem; }
@@ -120,8 +119,10 @@
     /* Kota/kabupaten: tinggi dibatasi 4 baris, sisanya digulir. Perangkat: 4 baris. Pengunjung luar Indonesia: 2 baris, tombol Lihat. Menu: mengisi tinggi panel lalu digulir. */
     body .ad-dash .tf-scroll { max-height: 12rem; overflow-y: auto; overscroll-behavior: contain; padding-right: .3rem; }
     body .ad-dash .tf-rank.tf-scroll li { height: 3rem; box-sizing: border-box; align-content: center; }
-    body .ad-dash .tf-fill { position: relative; flex: 1 1 auto; min-height: 9rem; }
-    body .ad-dash .tf-fill > .tf-rank { position: absolute; inset: 0; max-height: none; }
+    /* Menu & Perangkat: baris dirapatkan, tinggi mengikuti jumlah baris (Menu digulir bila lebih dari ±5 baris). */
+    body .ad-dash .tf-p-menu .tf-rank.tf-scroll, body .ad-dash .tf-p-perangkat .tf-rank.tf-scroll { max-height: 13.5rem; margin-top: .3rem; }
+    body .ad-dash .tf-p-menu .tf-rank.tf-scroll li, body .ad-dash .tf-p-perangkat .tf-rank.tf-scroll li { height: auto; padding: .4rem 0; }
+    body .ad-dash .tf-p-menu .tf-note, body .ad-dash .tf-p-perangkat .tf-note { margin-top: .4rem; }
     body .ad-dash .tf-scroll:focus-visible { outline: 2px solid var(--color-accent-600, #3b6cd4); outline-offset: 2px; border-radius: .5rem; }
     body .ad-dash .tf-cap b { font-weight: 700; }
     body .ad-dash .tf-h4 { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 .4rem; font-size: .76rem; font-weight: 800; color: var(--color-graphite-700, #34435c); }
