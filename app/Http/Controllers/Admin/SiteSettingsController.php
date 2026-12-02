@@ -8,7 +8,7 @@ use App\Services\Settings\SiteSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** Fitur, kuota, pengumuman, pemeliharaan, dan akses staf: semuanya disimpan di tabel settings, bukan .env. Area `system`. */
+/** Fitur, kuota, pemeliharaan, dan akses staf: semuanya disimpan di tabel settings, bukan .env. Area `system`. */
 class SiteSettingsController extends Controller
 {
     public function __construct(private SiteSettings $settings)
@@ -25,10 +25,6 @@ class SiteSettingsController extends Controller
             'exam_pass_valid_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
             'exam_trial_questions' => ['required', 'integer', 'min:1', 'max:50'],
             'maintenance_message' => ['nullable', 'string', 'max:300'],
-            'announcement_text' => ['nullable', 'string', 'max:300'],
-            'announcement_tone' => ['nullable', 'in:info,warning,success'],
-            'announcement_url' => ['nullable', 'url', 'max:255'],
-            'announcement_url_label' => ['nullable', 'string', 'max:40'],
         ]);
 
         $before = $this->settings->all();
@@ -47,14 +43,10 @@ class SiteSettingsController extends Controller
 
         $this->settings->put('registration_open', $request->boolean('registration_open'));
         $this->settings->put('maintenance', ['enabled' => $request->boolean('maintenance_enabled'), 'message' => trim((string) ($data['maintenance_message'] ?? ''))]);
-        $this->settings->put('announcement', [
-            'enabled' => $request->boolean('announcement_enabled'), 'text' => trim((string) ($data['announcement_text'] ?? '')),
-            'tone' => $data['announcement_tone'] ?? 'info', 'url' => $data['announcement_url'] ?? null, 'url_label' => $data['announcement_url_label'] ?? null,
-        ]);
 
         Audit::log('settings.features', null, [
             'maintenance' => $request->boolean('maintenance_enabled'), 'registration_open' => $request->boolean('registration_open'),
-            'learning_open' => $request->boolean('learning_open'), 'announcement' => $request->boolean('announcement_enabled'),
+            'learning_open' => $request->boolean('learning_open'),
             'changed_before' => array_keys($before),
         ]);
 

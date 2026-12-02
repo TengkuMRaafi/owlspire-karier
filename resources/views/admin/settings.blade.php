@@ -14,7 +14,6 @@
     $site = app(\App\Services\Settings\SiteSettings::class);
     $grantable = config('roles.staff_grantable');
     $staffNow = $site->staffAreas();
-    $ann = $site->announcement();
     $mnt = $site->maintenance();
     $periods = ['month' => 'per bulan', 'quarter' => 'per 3 bulan', 'half' => 'per 6 bulan', 'year' => 'per tahun'];
     if ($system) {
@@ -35,15 +34,6 @@
                 ['Bot Telegram lowongan', $filled(config('platform.telegram.bot')) ? 'Terhubung' : 'Belum diisi', $filled(config('platform.telegram.bot')) ? 'ok' : 'warn', 'bell'],
                 ['Sumber lowongan (LinkedIn, Jobicy, RemoteOK, Arbeitnow)', 'Aktif, tanpa kunci', 'ok', 'briefcase'],
             ],
-        ];
-        $systemRows = [
-            ['Aplikasi', config('platform.brand.name'), null, 'layout'],
-            ['Lingkungan', app()->environment(), app()->environment('production') ? 'ok' : 'warn', 'sliders'],
-            ['Zona waktu', config('app.timezone'), null, 'clock'],
-            ['Basis data', config('database.default'), null, 'layers'],
-            ['Penyimpanan sesi', config('session.driver'), null, 'lock'],
-            ['Laravel', app()->version(), null, 'file'],
-            ['PHP', PHP_VERSION, null, 'file'],
         ];
     }
     $toneClass = ['ok' => 'is-success has-dot', 'warn' => 'is-warning has-dot', 'off' => 'has-dot'];
@@ -168,7 +158,7 @@
                 <section id="fitur" class="pn-card ac-set-sec" aria-labelledby="h-fitur">
                     <header class="ac-set-h">
                         <span class="ac-set-ic" aria-hidden="true"><x-icon name="sparkle" /></span>
-                        <div><h2 id="h-fitur">Fitur dan kuota</h2><p>Buka-tutup fitur, kuota AI, harga tiket, pengumuman, dan mode pemeliharaan. Berlaku langsung tanpa deploy.</p></div>
+                        <div><h2 id="h-fitur">Fitur dan kuota</h2><p>Buka-tutup fitur, kuota AI, harga tiket, dan mode pemeliharaan. Berlaku langsung tanpa deploy.</p></div>
                     </header>
                     <form method="POST" action="{{ route('admin.settings.features') }}" class="ac-set-form">
                         @csrf @method('PUT')
@@ -197,23 +187,6 @@
                             <div class="ui-field"><label for="exam_trial_questions">Soal coba per segmen</label><input id="exam_trial_questions" type="number" min="1" max="50" name="exam_trial_questions" value="{{ old('exam_trial_questions', config('platform.exam.trial_questions_per_segment')) }}" class="ui-input" required></div>
                         </div>
 
-                        <h3 class="ac-set-sub">Pengumuman</h3>
-                        <label class="au-remember"><input type="checkbox" name="announcement_enabled" value="1" @checked($ann['enabled'])> Tampilkan spanduk pengumuman di atas halaman</label>
-                        <div class="ui-form-grid">
-                            <div class="ui-field" style="grid-column:1/-1"><label for="announcement_text">Teks pengumuman</label><input id="announcement_text" name="announcement_text" maxlength="300" value="{{ old('announcement_text', $ann['text']) }}" class="ui-input" placeholder="mis. Simulasi CPNS 2026 sudah diperbarui"></div>
-                            <div class="ui-field"><label for="announcement_tone">Warna</label><x-dropdown name="announcement_tone" id="announcement_tone" block aria="Warna pengumuman" :options="['info' => 'Info (biru)', 'warning' => 'Peringatan (kuning)', 'success' => 'Kabar baik (hijau)']" :value="$ann['tone']" /></div>
-                            <div class="ui-field"><label for="announcement_url_label">Teks tautan (opsional)</label><input id="announcement_url_label" name="announcement_url_label" maxlength="40" value="{{ old('announcement_url_label', $ann['url_label']) }}" class="ui-input"></div>
-                            <div class="ui-field" style="grid-column:1/-1"><label for="announcement_url">Alamat tautan (opsional)</label><input id="announcement_url" type="url" name="announcement_url" value="{{ old('announcement_url', $ann['url']) }}" class="ui-input" placeholder="https://"></div>
-                        </div>
-
-                        <div class="pv-stage ann-pv" data-annpv>
-                            <div class="sx-banner is-{{ $ann['tone'] }}" data-ap-bar>
-                                <span data-ap-text></span>
-                                <a href="#" data-ap-link tabindex="-1" onclick="return false"></a>
-                            </div>
-                            <p class="pv-cap" data-ap-cap></p>
-                        </div>
-
                         <h3 class="ac-set-sub">Mode pemeliharaan</h3>
                         <label class="au-remember"><input type="checkbox" name="maintenance_enabled" value="1" @checked($mnt['enabled'])> Aktifkan: pengunjung biasa melihat halaman pemeliharaan, admin dan staf tetap bisa bekerja</label>
                         <div class="ui-field"><label for="maintenance_message">Pesan untuk pengunjung</label><input id="maintenance_message" name="maintenance_message" maxlength="300" value="{{ old('maintenance_message', $mnt['message']) }}" class="ui-input"></div>
@@ -235,19 +208,6 @@
                             var f = function (n) { return q('[name=' + n + ']'); };
                             var v = function (n) { var e = f(n); return e ? e.value.trim() : ''; };
                             var on = function (n) { var e = f(n); return !!(e && e.checked); };
-                            function ann() {
-                                var root = q('[data-annpv]'); if (!root) return;
-                                var bar = root.querySelector('[data-ap-bar]'), link = root.querySelector('[data-ap-link]'), text = v('announcement_text'), url = v('announcement_url');
-                                var tone = v('announcement_tone') || 'info';
-                                bar.className = 'sx-banner is-' + tone;
-                                root.querySelector('[data-ap-text]').textContent = text || 'Teks pengumuman akan tampil di sini.';
-                                root.classList.toggle('is-ph', !text);
-                                root.classList.toggle('is-off', !on('announcement_enabled'));
-                                link.hidden = !url; link.textContent = v('announcement_url_label') || 'Selengkapnya';
-                                root.querySelector('[data-ap-cap]').textContent = on('announcement_enabled')
-                                    ? 'Pratinjau langsung: begini spanduknya tampil di atas halaman situs.'
-                                    : 'Pratinjau langsung. Spanduk belum tampil di situs karena kotak di atas belum dicentang.';
-                            }
                             function mnt() {
                                 var root = q('[data-mtpv]'); if (!root) return;
                                 root.querySelector('[data-mp-msg]').textContent = v('maintenance_message') || 'Pesan untuk pengunjung akan tampil di sini.';
@@ -256,7 +216,7 @@
                                     ? 'Pratinjau langsung: ini yang dilihat pengunjung biasa. Admin dan staf tetap bisa bekerja.'
                                     : 'Pratinjau langsung. Mode pemeliharaan belum aktif, pengunjung masih melihat situs seperti biasa.';
                             }
-                            function all() { ann(); mnt(); }
+                            function all() { mnt(); }
                             form.addEventListener('input', all); form.addEventListener('change', all);
                             form.addEventListener('click', function () { setTimeout(all, 0); });
                             all();
@@ -266,24 +226,125 @@
                     </form>
                 </section>
 
+                @php
+                    $isProd = app()->environment('production');
+                    $gb = fn ($b) => number_format($b / 1073741824, 1, ',', '.').' GB';
+                    $diskTotal = @disk_free_space(base_path()) !== false ? (float) @disk_total_space(base_path()) : 0;
+                    $diskFree = $diskTotal > 0 ? (float) @disk_free_space(base_path()) : 0;
+                    $diskUsedPct = $diskTotal > 0 ? (int) round(($diskTotal - $diskFree) / $diskTotal * 100) : null;
+                    $learningOpen = (bool) config('platform.learning_open');
+                    $tgOk = $filled(config('platform.telegram.bot'));
+                    $groupIcons = ['Fitur' => 'sparkle', 'Kuota dan simulasi' => 'chart', 'Sumber data eksternal' => 'layers'];
+                    $sysCards = [
+                        ['Basis data', config('database.default'), 'layers', null],
+                        ['Penyimpanan sesi', config('session.driver'), 'lock', null],
+                        ['Cache', config('cache.default'), 'history', null],
+                        ['Antrean', config('queue.default'), 'list', config('queue.default') === 'sync' ? 'Email broadcast berjalan langsung, tanpa antrean' : null],
+                        ['Zona waktu', config('app.timezone'), 'clock', null],
+                        ['Memori PHP', ini_get('memory_limit') ?: '-', 'bars', null],
+                    ];
+                @endphp
+                <style>
+                    .pf-hero, .sy-hero { position: relative; display: grid; gap: 1.1rem; padding: 1.3rem 1.4rem; overflow: hidden; border-radius: 1.2rem; color: #fff; background: linear-gradient(135deg, #14213d 0%, #1f3a7a 55%, #2f58b3 100%); isolation: isolate; }
+                    .pf-hero::after, .sy-hero::after { content: ""; position: absolute; z-index: -1; right: -3rem; top: -4rem; width: 14rem; height: 14rem; border-radius: 50%; background: radial-gradient(circle, rgb(255 255 255 / .18), transparent 68%); }
+                    .pf-hero-t, .sy-hero-t { display: grid; gap: .15rem; }
+                    .pf-hero-t small, .sy-hero-t small { font-size: .68rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: rgb(255 255 255 / .65); }
+                    .pf-hero-t b, .sy-hero-t b { font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; }
+                    .pf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .7rem; }
+                    .pf-stat { display: grid; gap: .2rem; padding: .75rem .9rem; border-radius: .9rem; background: rgb(255 255 255 / .1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); backdrop-filter: blur(4px); }
+                    .pf-stat small { font-size: .68rem; font-weight: 700; color: rgb(255 255 255 / .7); }
+                    .pf-stat b { display: flex; align-items: center; gap: .45rem; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+                    .pf-stat em { font-style: normal; font-size: .68rem; color: rgb(255 255 255 / .65); }
+                    .pf-dot { width: .55rem; height: .55rem; border-radius: 50%; background: #94a3b8; box-shadow: 0 0 0 3px rgb(148 163 184 / .25); }
+                    .pf-dot.is-ok { background: #34d399; box-shadow: 0 0 0 3px rgb(52 211 153 / .25); }
+                    .pf-dot.is-warn { background: #fbbf24; box-shadow: 0 0 0 3px rgb(251 191 36 / .25); }
+
+                    .pf-groups { display: grid; gap: 1rem; margin-top: 1.2rem; }
+                    @media (min-width: 900px) { .pf-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pf-groups .is-wide { grid-column: 1 / -1; } }
+                    .pf-card { min-width: 0; border: 1px solid var(--color-graphite-200, #e2e6ec); border-radius: 1.1rem; background: var(--pn-card, #fff); overflow: hidden; }
+                    .pf-card-h { display: flex; align-items: center; gap: .7rem; padding: .85rem 1.05rem; border-bottom: 1px solid var(--color-graphite-100, #edf0f5); background: linear-gradient(180deg, var(--color-graphite-50, #f7f9fc), transparent); }
+                    .pf-ic { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: .65rem; background: linear-gradient(135deg, var(--color-accent-500, #5b86e0), var(--color-accent-700, #2f58b0)); color: #fff; box-shadow: 0 6px 14px -8px var(--color-accent-700, #2f58b0); }
+                    .pf-ic svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+                    .pf-card-h h3 { margin: 0; font-size: .9rem; font-weight: 800; color: var(--color-graphite-800, #1f2a3d); }
+                    .pf-card-h span.n { margin-left: auto; padding: .1rem .55rem; border-radius: 999px; background: var(--color-graphite-100, #edf0f5); font-size: .68rem; font-weight: 800; color: var(--color-graphite-600, #4a5a73); }
+                    .pf-rows { margin: 0; padding: 0; list-style: none; }
+                    .pf-row { display: flex; align-items: center; gap: .8rem; padding: .7rem 1.05rem; border-bottom: 1px solid var(--color-graphite-100, #edf0f5); }
+                    .pf-row:last-child { border-bottom: 0; }
+                    .pf-row-i { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: .55rem; background: var(--color-graphite-100, #edf0f5); color: var(--color-graphite-600, #4a5a73); }
+                    .pf-row-i svg { width: .95rem; height: .95rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+                    .pf-row-l { flex: 1; min-width: 0; font-size: .82rem; font-weight: 600; line-height: 1.35; color: var(--color-graphite-600, #4a5a73); }
+                    .pf-row-v { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; font-weight: 800; color: var(--color-graphite-800, #1f2a3d); }
+                    .pf-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .22rem .7rem; border-radius: 999px; background: var(--color-graphite-100, #edf0f5); font-size: .74rem; font-weight: 800; color: var(--color-graphite-600, #4a5a73); }
+                    .pf-pill i { width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
+                    .pf-pill.is-ok { background: #d1fae5; color: #047857; }
+                    .pf-pill.is-warn { background: #fef3c7; color: #92400e; }
+                    .pf-note { display: flex; gap: .6rem; align-items: flex-start; margin: 1.1rem 0 0; padding: .8rem 1rem; border-radius: .9rem; background: var(--color-graphite-50, #f7f9fc); font-size: .78rem; line-height: 1.5; color: var(--color-graphite-500, #667794); }
+                    .pf-note code { padding: .05rem .35rem; border-radius: .35rem; background: var(--color-graphite-100, #edf0f5); font-size: .95em; }
+
+                    .sy-hero { grid-template-columns: minmax(0, 1fr); align-items: center; }
+                    @media (min-width: 720px) { .sy-hero { grid-template-columns: minmax(0, 1fr) auto; } }
+                    .sy-hero-t .sy-app { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+                    .sy-env { padding: .2rem .7rem; border-radius: 999px; background: rgb(255 255 255 / .16); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+                    .sy-env.is-ok { background: #34d399; color: #052e22; }
+                    .sy-env.is-warn { background: #fbbf24; color: #3b2503; }
+                    .sy-ver { display: flex; flex-wrap: wrap; gap: .5rem; }
+                    .sy-ver span { padding: .35rem .75rem; border-radius: .7rem; background: rgb(255 255 255 / .1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); font-size: .74rem; font-weight: 700; }
+                    .sy-ver span b { font-weight: 800; }
+                    .sy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .8rem; margin-top: 1.2rem; }
+                    .sy-card { display: grid; gap: .55rem; min-width: 0; padding: 1rem 1.05rem; border: 1px solid var(--color-graphite-200, #e2e6ec); border-radius: 1.1rem; background: var(--pn-card, #fff); transition: border-color .2s, transform .2s, box-shadow .2s; }
+                    .sy-card:hover { border-color: var(--color-accent-300, #a9c0ee); transform: translateY(-2px); box-shadow: 0 14px 26px -18px var(--color-accent-700, #2f58b0); }
+                    .sy-card-h { display: flex; align-items: center; gap: .6rem; }
+                    .sy-card-h small { font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--color-graphite-500, #667794); }
+                    .sy-card b { font-size: 1.1rem; font-weight: 800; color: var(--color-graphite-800, #1f2a3d); overflow-wrap: anywhere; }
+                    .sy-card p { margin: 0; font-size: .72rem; line-height: 1.4; color: var(--color-graphite-500, #667794); }
+                    .sy-meter { height: .45rem; overflow: hidden; border-radius: 999px; background: var(--color-graphite-100, #edf0f5); }
+                    .sy-meter i { display: block; height: 100%; width: var(--w, 0%); border-radius: inherit; background: linear-gradient(90deg, var(--color-accent-500, #5b86e0), var(--color-accent-700, #2f58b0)); }
+                    .sy-meter.is-hot i { background: linear-gradient(90deg, #f59e0b, #dc2626); }
+                    @media (prefers-reduced-motion: reduce) { .sy-card { transition: none; } .sy-card:hover { transform: none; } }
+                </style>
+
                 {{-- ===== Platform ===== --}}
                 <section id="platform" class="pn-card ac-set-sec" aria-labelledby="h-platform">
                     <header class="ac-set-h">
                         <span class="ac-set-ic" aria-hidden="true"><x-icon name="layers" /></span>
-                        <div><h2 id="h-platform">Platform</h2><p>Fitur yang dibuka, kuota, dan sumber data eksternal.</p></div>
+                        <div><h2 id="h-platform">Platform</h2><p>Ringkasan fitur yang terbuka, kuota, dan sumber data eksternal.</p></div>
                     </header>
 
-                    @foreach ($platformRows as $group => $rows)
-                        <div class="ad-st-group">
-                            <h3 class="ad-st-gh">{{ $group }}</h3>
-                            <div class="ad-st-tiles">
-                                @foreach ($rows as [$k, $v, $t, $ic])
-                                    @include('admin.partials.setting-tile', ['label' => $k, 'value' => $v, 'tone' => $t, 'icon' => $ic, 'tones' => $toneClass])
-                                @endforeach
-                            </div>
+                    <div class="pf-hero">
+                        <div class="pf-hero-t"><small>Status platform</small><b>{{ config('platform.brand.name') }}</b></div>
+                        <div class="pf-stats">
+                            <div class="pf-stat"><small>Menu Belajar</small><b><i class="pf-dot {{ $learningOpen ? 'is-ok' : '' }}"></i>{{ $learningOpen ? 'Terbuka' : 'Segera Hadir' }}</b></div>
+                            <div class="pf-stat"><small>Asisten AI per hari</small><b>{{ config('platform.chatbot.free_daily') }} <span style="opacity:.6;font-weight:600">/</span> {{ config('platform.chatbot.premium_daily') }}</b><em>Gratis / Premium</em></div>
+                            <div class="pf-stat"><small>Durasi simulasi karier</small><b>{{ (int) (config('platform.career_exam.duration_seconds') / 60) }} menit</b></div>
+                            <div class="pf-stat"><small>Bot Telegram lowongan</small><b><i class="pf-dot {{ $tgOk ? 'is-ok' : 'is-warn' }}"></i>{{ $tgOk ? 'Terhubung' : 'Belum diisi' }}</b></div>
                         </div>
-                    @endforeach
-                    <p class="ad-hint">Diatur lewat <code>.env</code> atau <code>config/platform.php</code>; perubahan berlaku setelah deploy ulang.</p>
+                    </div>
+
+                    <div class="pf-groups">
+                        @foreach ($platformRows as $group => $rows)
+                            <div class="pf-card {{ $loop->last ? 'is-wide' : '' }}">
+                                <div class="pf-card-h">
+                                    <span class="pf-ic" aria-hidden="true"><x-icon :name="$groupIcons[$group] ?? 'layers'" /></span>
+                                    <h3>{{ $group }}</h3>
+                                    <span class="n">{{ count($rows) }}</span>
+                                </div>
+                                <ul class="pf-rows">
+                                    @foreach ($rows as [$k, $v, $t, $ic])
+                                        <li class="pf-row">
+                                            <span class="pf-row-i" aria-hidden="true"><x-icon :name="$ic" /></span>
+                                            <span class="pf-row-l">{{ $k }}</span>
+                                            @if ($t)
+                                                <span class="pf-pill {{ $t === 'ok' ? 'is-ok' : ($t === 'warn' ? 'is-warn' : '') }}"><i></i>{{ $v }}</span>
+                                            @else
+                                                <b class="pf-row-v" title="{{ $v }}">{{ $v }}</b>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="pf-note"><x-icon name="info" class="size-4" /><span>Diatur lewat <code>.env</code> atau <code>config/platform.php</code>; perubahan berlaku setelah deploy ulang. Buka-tutup fitur dan kuota harian ada di bagian Fitur dan kuota.</span></p>
                 </section>
 
                 {{-- ===== Info sistem ===== --}}
@@ -293,11 +354,38 @@
                         <div><h2 id="h-sistem">Info sistem</h2><p>Lingkungan tempat aplikasi berjalan.</p></div>
                     </header>
 
-                    <div class="ad-st-tiles">
-                        @foreach ($systemRows as [$k, $v, $t, $ic])
-                            @include('admin.partials.setting-tile', ['label' => $k, 'value' => $v, 'tone' => $t, 'icon' => $ic, 'tones' => $toneClass])
-                        @endforeach
+                    <div class="sy-hero">
+                        <div class="sy-hero-t">
+                            <small>Aplikasi</small>
+                            <div class="sy-app">
+                                <b>{{ config('platform.brand.name') }}</b>
+                                <span class="sy-env {{ $isProd ? 'is-ok' : 'is-warn' }}">{{ $isProd ? 'Produksi' : app()->environment() }}</span>
+                                @if (config('app.debug'))<span class="sy-env is-warn">Debug aktif</span>@endif
+                            </div>
+                        </div>
+                        <div class="sy-ver"><span>Laravel <b>{{ app()->version() }}</b></span><span>PHP <b>{{ PHP_VERSION }}</b></span></div>
                     </div>
+
+                    <div class="sy-grid">
+                        @foreach ($sysCards as [$k, $v, $ic, $hint])
+                            <div class="sy-card">
+                                <div class="sy-card-h"><span class="pf-row-i" aria-hidden="true"><x-icon :name="$ic" /></span><small>{{ $k }}</small></div>
+                                <b>{{ $v }}</b>
+                                @if ($hint)<p>{{ $hint }}</p>@endif
+                            </div>
+                        @endforeach
+                        @if ($diskUsedPct !== null)
+                            <div class="sy-card">
+                                <div class="sy-card-h"><span class="pf-row-i" aria-hidden="true"><x-icon name="download" /></span><small>Ruang disk</small></div>
+                                <b>{{ $gb($diskFree) }} <span style="font-size:.75rem;font-weight:600;opacity:.6">tersisa</span></b>
+                                <div class="sy-meter {{ $diskUsedPct >= 85 ? 'is-hot' : '' }}" role="img" aria-label="Terpakai {{ $diskUsedPct }} persen"><i style="--w: {{ $diskUsedPct }}%"></i></div>
+                                <p>{{ $diskUsedPct }}% dari {{ $gb($diskTotal) }} terpakai</p>
+                            </div>
+                        @endif
+                    </div>
+                    @if ($isProd && config('app.debug'))
+                        <p class="pf-note" style="background:#fef3c7;color:#92400e"><x-icon name="alert" class="size-4" /><span>Mode debug menyala di produksi. Matikan (<code>APP_DEBUG=false</code>) supaya detail error tidak terlihat pengunjung.</span></p>
+                    @endif
                 </section>
             @endif
         </div>

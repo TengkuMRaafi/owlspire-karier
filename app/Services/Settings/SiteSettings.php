@@ -131,21 +131,6 @@ class SiteSettings
         ];
     }
 
-    /** @return array{enabled:bool,text:string,tone:string,url:?string,url_label:?string} */
-    public function announcement(): array
-    {
-        $a = (array) $this->get('announcement', []);
-        $tone = $a['tone'] ?? 'info';
-
-        return [
-            'enabled' => (bool) ($a['enabled'] ?? false) && filled($a['text'] ?? null),
-            'text' => (string) ($a['text'] ?? ''),
-            'tone' => in_array($tone, ['info', 'warning', 'success'], true) ? $tone : 'info',
-            'url' => $a['url'] ?? null,
-            'url_label' => $a['url_label'] ?? null,
-        ];
-    }
-
     /** @return array{enabled:bool,tone:string,eyebrow:string,headline:string,prefix:string,number:string,suffix:string,cta:string,url:?string,ends_at:?string} */
     public function promoBanner(): array
     {

@@ -1,14 +1,10 @@
-{{-- Spanduk di atas halaman: pengumuman, mode pemeliharaan (untuk admin), masuk-sebagai, email belum diverifikasi, saran 2FA admin.
-     Di situs publik (['public' => true]) hanya pengumuman dan penanda masuk-sebagai yang tampil. --}}
+{{-- Spanduk di atas halaman: mode pemeliharaan (untuk admin), masuk-sebagai, email belum diverifikasi, saran 2FA admin.
+     Di situs publik (['public' => true]) hanya penanda masuk-sebagai yang tampil. --}}
 @php
     $bn = [];
     $pub = ! empty($public);
     $site = app(\App\Services\Settings\SiteSettings::class);
     $bUser = auth()->user();
-    $ann = $site->announcement();
-    if ($ann['enabled']) {
-        $bn[] = ['tone' => $ann['tone'], 'text' => $ann['text'], 'url' => $ann['url'], 'label' => $ann['url_label'] ?: 'Selengkapnya'];
-    }
     if (! $pub && $bUser && $bUser->isInternal() && $site->maintenance()['enabled']) {
         $bn[] = ['tone' => 'warning', 'text' => 'Mode pemeliharaan sedang aktif. Pengunjung biasa melihat halaman pemeliharaan; kamu masih bisa bekerja.', 'url' => route('admin.settings').'#fitur', 'label' => 'Atur'];
     }

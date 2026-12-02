@@ -166,15 +166,6 @@ class PlanDiscountTest extends TestCase
         $this->assertNull($plan->fresh()->discount_type);
     }
 
-    public function test_pengumuman_dari_admin_tampil_di_situs_publik_dan_dashboard(): void
-    {
-        app(\App\Services\Settings\SiteSettings::class)->put('announcement', ['enabled' => true, 'text' => 'Simulasi CPNS 2026 diperbarui', 'tone' => 'success', 'url' => null, 'url_label' => null]);
-
-        $this->get('/')->assertOk()->assertSee('Simulasi CPNS 2026 diperbarui')->assertSee('sx-banner', false);
-        $this->get('/harga')->assertOk()->assertSee('Simulasi CPNS 2026 diperbarui');
-        $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->assertSee('Simulasi CPNS 2026 diperbarui');
-    }
-
     public function test_diskon_bisa_diatur_langsung_dari_pengaturan_pembayaran(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

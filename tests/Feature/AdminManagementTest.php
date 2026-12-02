@@ -176,7 +176,7 @@ class AdminManagementTest extends TestCase
         $this->get('/admin/pengguna')->assertForbidden();
     }
 
-    public function test_pengaturan_fitur_menimpa_config_dan_tampil_pengumuman(): void
+    public function test_pengaturan_fitur_menimpa_config(): void
     {
         $admin = $this->admin();
         $payload = [
@@ -184,7 +184,6 @@ class AdminManagementTest extends TestCase
             'chatbot_free_daily' => 3, 'chatbot_premium_daily' => 99, 'interview_free_daily' => 2, 'interview_premium_daily' => 6,
             'cv_rewrite_free_daily' => 1, 'cv_rewrite_premium_daily' => 4, 'cover_letter_free_daily' => 1, 'cover_letter_premium_daily' => 4,
             'exam_pass_price' => 15000, 'exam_pass_valid_days' => 30, 'exam_trial_questions' => 7,
-            'announcement_enabled' => '1', 'announcement_text' => 'Simulasi baru sudah rilis', 'announcement_tone' => 'success',
         ];
         $this->actingAs($admin)->put(route('admin.settings.features'), $payload)->assertSessionHasNoErrors();
 
@@ -194,7 +193,6 @@ class AdminManagementTest extends TestCase
         $this->assertSame(30, config('platform.exam.pass_valid_days'));
         $this->assertSame(7, config('platform.exam.trial_questions_per_segment'));
 
-        $this->get('/admin')->assertOk()->assertSee('Simulasi baru sudah rilis');
         $this->get('/admin/pengaturan')->assertOk()->assertSee('Fitur dan kuota');
 
         // Staf tidak boleh mengubah pengaturan sistem.
