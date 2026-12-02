@@ -82,7 +82,7 @@
                     {{-- Kota / kabupaten di Indonesia (perkiraan dari IP) + pengunjung dari luar Indonesia --}}
                     <div class="tf-p tf-p-kota">
                         @if ($traffic['cities'])
-                            <p class="tf-cap">Kota / kabupaten di Indonesia tempat web dibuka@if (count($traffic['cities']) > 4) <b>({{ count($traffic['cities']) }} lokasi, gulir untuk melihat semua)</b>@endif.</p>
+                            <p class="tf-cap">Kota / kabupaten di Indonesia tempat web dibuka{!! count($traffic['cities']) > 4 ? ' <b>('.count($traffic['cities']).' lokasi, gulir untuk melihat semua)</b>' : '' !!}.</p>
                             <ol class="tf-rank tf-scroll" tabindex="0" aria-label="Daftar kota dan kabupaten">
                                 @foreach ($traffic['cities'] as $c)
                                     <li>
