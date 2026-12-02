@@ -9,11 +9,12 @@ use App\Models\Order;
 use App\Models\ExamAttempt;
 use App\Models\ExamType;
 use App\Models\Question;
+use App\Services\Traffic\TrafficReport;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, TrafficReport $traffic)
     {
         // Uang dan paket hanya untuk admin; staf melihat ringkasan konten dan ujian.
         $business = $request->user()->canAccess('orders');
@@ -53,6 +54,7 @@ class DashboardController extends Controller
             ],
             'business' => $business,
             'waiting' => ! $business ? 0 : Order::where('status', 'pending')->whereNotNull('meta->claimed_at')->count(),
+            'traffic' => $traffic->summary((int) $request->query('traffic', TrafficReport::RANGES[0])),
             'series' => $series,
             'seriesMax' => max(1, $series->max('attempts'), $series->max('users')),
             'types' => ExamType::withCount('attempts')->orderBy('position')->get(),

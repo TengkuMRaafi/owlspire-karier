@@ -70,6 +70,8 @@
         $premiumPct = $kpi['users'] > 0 ? round($kpi['premium_users'] / $kpi['users'] * 100) : 0;
     @endphp
 
+    @include('admin.partials.traffic-styles')
+
     <div class="pn-stack ad-dash">
         @if ($waiting > 0)
             <a href="{{ route('admin.orders.index', ['status' => 'pending']) }}" class="ad-queue">
@@ -136,23 +138,13 @@
                 </div>
             </div>
 
-            <div class="pn-card">
-                @if ($business)
-                    <div class="pn-card-h"><h2>Komposisi paket</h2><a href="{{ route('admin.users.index') }}" class="ui-linkbtn">Lihat</a></div>
-                    <div class="ui-meter" role="img" aria-label="{{ $premiumPct }} persen pengguna Premium"><i style="width: {{ $premiumPct }}%"></i></div>
-                    <ul class="ad-list" style="margin-top:1rem">
-                        <li><span class="ui-badge is-premium">Premium</span><b class="tabular-nums">{{ number_format($kpi['premium_users']) }}</b></li>
-                        <li><span class="ui-badge">Gratis</span><b class="tabular-nums">{{ number_format($kpi['free_users']) }}</b></li>
-                    </ul>
-                @else
-                    <div class="pn-card-h"><h2>Percobaan per ujian</h2><a href="{{ route('admin.attempts.index') }}" class="ui-linkbtn">Lihat</a></div>
-                    <ul class="ad-list">
-                        @foreach ($types->take(5) as $t)
-                            <li><span>{{ $t->name }}</span><b class="tabular-nums">{{ $t->attempts_count }}</b></li>
-                        @endforeach
-                    </ul>
-                @endif
-            </div>
+            @include('admin.partials.traffic-careers')
+        </div>
+
+        {{-- Traffic: kapan web dibuka (hari x jam) dan dari kota/kabupaten mana --}}
+        <div class="pn-split">
+            @include('admin.partials.traffic-hours')
+            @include('admin.partials.traffic-cities')
         </div>
 
         <div @class(['pn-split', 'is-even'])>

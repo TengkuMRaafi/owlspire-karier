@@ -45,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SecureResponse::class, \App\Http\Middleware\AdminBukanMember::class,
             EnsureNotSuspended::class, ForcePasswordChange::class, MaintenanceMode::class,
+            \App\Http\Middleware\TrackPageView::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

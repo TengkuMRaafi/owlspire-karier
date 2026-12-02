@@ -19,3 +19,6 @@ Schedule::command('orders:expire')->everyFiveMinutes()->withoutOverlapping(10);
 
 // Kiriman grup Telegram: cek tiap jam tepat; grup menerima info lowongan pukul 06.00 dan 18.00 menurut zona waktunya (WIB/WITA/WIT).
 Schedule::command('telegram:digest')->hourly()->withoutOverlapping(55);
+
+// Catatan kunjungan (statistik traffic dashboard admin) yang lewat batas simpan dihapus tiap hari.
+Schedule::command('traffic:prune')->dailyAt('03:30')->timezone(config('traffic.timezone', 'Asia/Jakarta'))->withoutOverlapping(30);
