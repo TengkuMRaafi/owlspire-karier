@@ -34,6 +34,8 @@
             <svg class="pb-deco pb-d4" viewBox="0 0 10 10"><path d="M5 1v8M1 5h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
             <svg class="pb-deco pb-d5" viewBox="0 0 10 10"><path d="M5 1.2 9.2 9H.8Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
             <svg class="pb-deco pb-d6" viewBox="0 0 10 10"><path d="M5 1v8M1 5h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            @foreach (range(1, 16) as $i)<i class="pb-cf" style="--x: {{ ($i * 29) % 97 }}%; --t: {{ 2.8 + ($i % 5) * .55 }}s; --dl: -{{ ($i * 0.83) % 4 }}s; --c: var(--cf{{ $i % 4 }}); --r: {{ ($i % 2 ? 1 : -1) * (360 + $i * 20) }}deg"></i>@endforeach
+            @foreach (range(1, 6) as $i)<i class="pb-st" style="--x: {{ 6 + $i * 15 }}%; --y: {{ 10 + ($i * 23) % 55 }}%; --dl: {{ $i * .45 }}s"></i>@endforeach
         </div>
         <a href="{{ $pv ? '#' : $pb['url'] }}" class="pb-in" @if ($pv) tabindex="-1" onclick="return false" @endif>
             <span class="pb-main">
@@ -59,4 +61,34 @@
             @endif
         </a>
     </div>
+
+    @if (! $pv && empty($inset))
+        {{-- Popup pembuka: tampil sekali per sesi (setelah intro landing selesai); saat ditutup, kartunya terbang ke pita di atas. --}}
+        <div class="pb-pop" data-pb-pop data-tone="{{ $pb['tone'] }}" role="dialog" aria-modal="true" aria-label="Promo Premium" hidden>
+            <div class="pb-pop-card" data-pb-card>
+                <i class="pb-pop-rays" aria-hidden="true"></i><i class="pb-ring" aria-hidden="true"></i><i class="pb-ring" aria-hidden="true" style="animation-delay: 1s"></i><i class="pb-ring" aria-hidden="true" style="animation-delay: 2s"></i>
+                @foreach (range(1, 18) as $i)<i class="pb-cf" aria-hidden="true" style="--x: {{ ($i * 31) % 98 }}%; --t: {{ 3.4 + ($i % 5) * .7 }}s; --dl: -{{ ($i * 0.9) % 5 }}s; --c: var(--cf{{ $i % 4 }}); --r: {{ ($i % 2 ? 1 : -1) * (360 + $i * 25) }}deg"></i>@endforeach
+                @foreach (range(1, 7) as $i)<i class="pb-st" aria-hidden="true" style="--x: {{ 5 + $i * 13 }}%; --y: {{ 6 + ($i * 29) % 80 }}%; --dl: {{ $i * .35 }}s"></i>@endforeach
+                <button type="button" class="pb-pop-x" data-pb-close aria-label="Tutup promo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                <span class="pb-pop-eye">{{ $pb['eyebrow'] }}</span>
+                <h2 class="pb-pop-head">{{ $pb['headline'] }}</h2>
+                @if ($pb['number'] !== '')
+                    <div class="pb-pop-off">
+                        @if ($pb['prefix'] !== '')<small>{{ $pb['prefix'] }}</small>@endif
+                        <strong data-pb-cnt>{{ $pb['number'] }}</strong>
+                        @if ($pb['suffix'] !== '')<small>{{ $pb['suffix'] }}</small>@endif
+                    </div>
+                @endif
+                @if ($pb['ends_at'])
+                    <p class="pb-pop-left">Berakhir dalam <time data-pb-cd="{{ $pb['ends_at']->getTimestamp() * 1000 }}" datetime="{{ $pb['ends_at']->toIso8601String() }}">{{ $pb['ends_at']->diffForHumans(null, true) }}</time></p>
+                @endif
+                <a href="{{ $pb['url'] }}" class="pb-pop-cta">{{ $pb['cta'] }}</a>
+                <button type="button" class="pb-pop-later" data-pb-close>Nanti saja</button>
+            </div>
+        </div>
+    @endif
+
+    @once
+        @include('partials.promo-bar-assets')
+    @endonce
 @endif

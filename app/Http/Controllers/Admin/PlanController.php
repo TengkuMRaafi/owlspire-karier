@@ -18,6 +18,16 @@ class PlanController extends Controller
 
     private const DISCOUNT_TYPES = ['percent' => 'Persen (%)', 'amount' => 'Potongan rupiah (Rp)'];
 
+    /** Menu Pembayaran: gateway, paket Premium, harga, diskon, dan banner promo. */
+    public function index()
+    {
+        return view('admin.payments', [
+            'plans' => Plan::orderBy('price')->get(),
+            // Kunci rahasia tidak pernah ditampilkan; hanya status terisi atau belum.
+            'filled' => fn (?string $v) => filled($v),
+        ]);
+    }
+
     public function edit(Plan $plan)
     {
         return view('admin.plans.form', [
@@ -63,7 +73,7 @@ class PlanController extends Controller
         $plan->refresh();
         Audit::log('settings.plan', $plan, ['before' => $before, 'after' => ['price' => $plan->price, 'interval' => $plan->interval, 'active' => $plan->is_active, 'discount' => $plan->discount_type ? $plan->discount_value.' '.$plan->discount_type : null]]);
 
-        return redirect()->to(route('admin.settings').'#pembayaran')->with('status', "Paket {$plan->name} diperbarui. Harga baru berlaku untuk pesanan berikutnya.");
+        return redirect()->to(route('admin.payments'))->with('status', "Paket {$plan->name} diperbarui. Harga baru berlaku untuk pesanan berikutnya.");
     }
 
     /**
@@ -169,7 +179,7 @@ class PlanController extends Controller
 
         $live = app(\App\Services\Billing\Promo::class)->banner() !== null;
 
-        return redirect()->to(route('admin.settings').'#pembayaran')->with('status', 'Harga dan diskon paket disimpan. Berlaku untuk pesanan berikutnya.'.($live ? ' Banner promo sudah tampil di situs.' : ''));
+        return redirect()->to(route('admin.payments'))->with('status', 'Harga dan diskon paket disimpan. Berlaku untuk pesanan berikutnya.'.($live ? ' Banner promo sudah tampil di situs.' : ''));
     }
 
     public function benefits()

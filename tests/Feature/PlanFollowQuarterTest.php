@@ -55,6 +55,6 @@ class PlanFollowQuarterTest extends TestCase
     public function test_admin_melihat_kolom_ikuti_harga_3_bulan(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($admin)->get(route('admin.settings'))->assertOk()->assertSee('Ikuti harga 3 bulan');
+        $this->actingAs($admin)->get(route('admin.payments'))->assertOk()->assertSee('Ikuti harga 3 bulan');
     }
 }

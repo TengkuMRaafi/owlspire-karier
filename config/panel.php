@@ -30,6 +30,7 @@ return [
                 ['label' => 'Karier', 'route' => 'admin.careers.index', 'icon' => 'briefcase', 'match' => ['admin.careers.*'], 'area' => 'careers'],
                 ['label' => 'Video belajar', 'route' => 'admin.learning.index', 'icon' => 'play', 'match' => ['admin.learning.*'], 'area' => 'learning'],
                 ['label' => 'Broadcast', 'route' => 'admin.broadcast.index', 'icon' => 'mail', 'match' => ['admin.broadcast.*'], 'area' => 'broadcast'],
+                ['label' => 'Pembayaran', 'route' => 'admin.payments', 'icon' => 'card', 'match' => ['admin.payments', 'admin.plans.*'], 'area' => 'system'],
             ]],
             ['label' => 'Bisnis', 'items' => [
                 ['label' => 'Pesanan', 'route' => 'admin.orders.index', 'icon' => 'cart', 'match' => ['admin.orders.*'], 'badge' => 'orders', 'area' => 'orders'],
@@ -37,7 +38,7 @@ return [
             ]],
             ['label' => 'Sistem', 'items' => [
                 ['label' => 'Log aktivitas', 'route' => 'admin.audit.index', 'icon' => 'shield', 'match' => ['admin.audit.*'], 'area' => 'audit'],
-                ['label' => 'Pengaturan', 'route' => 'admin.settings', 'icon' => 'sliders', 'match' => ['admin.settings*', 'admin.plans.*']],
+                ['label' => 'Pengaturan', 'route' => 'admin.settings', 'icon' => 'sliders', 'match' => ['admin.settings*']],
             ]],
         ],
     ],

@@ -105,6 +105,7 @@ Route::middleware('area:audit')->group(function () {
 });
 
 Route::middleware('area:system')->group(function () {
+    Route::get('/pembayaran', [PlanController::class, 'index'])->name('payments');
     Route::put('/paket/harga', [PlanController::class, 'prices'])->name('plans.prices');
     Route::get('/paket/keuntungan', [PlanController::class, 'benefits'])->name('plans.benefits');
     Route::put('/paket/keuntungan', [PlanController::class, 'updateBenefits'])->name('plans.benefits.update');

@@ -4,7 +4,7 @@
 @section('heading', 'Ubah paket '.$plan->name)
 @section('subheading', 'Harga dan diskon baru berlaku untuk pesanan berikutnya; langganan yang sudah berjalan tidak berubah.')
 @section('actions')
-    <a href="{{ route('admin.settings') }}#pembayaran" class="btn-outline"><x-icon name="arrow-left" class="size-4" /> Kembali</a>
+    <a href="{{ route('admin.payments') }}" class="btn-outline"><x-icon name="arrow-left" class="size-4" /> Kembali</a>
 @endsection
 
 @section('content')
@@ -23,7 +23,7 @@
             {{-- Diskon berjangka: harga di halaman Harga, Langganan, dan tagihan mengikuti otomatis selama rentang waktunya. --}}
             <fieldset class="ad-disc is-wide">
                 <legend><x-icon name="ticket" /> Diskon berjangka</legend>
-                <p class="ad-hint">Pilih jenis diskon untuk mengaktifkan. Selama rentang waktunya, harga coret dan harga baru tampil di halaman Harga, dan banner promo otomatis muncul di situs dengan angka yang sama (teks dan warnanya bisa diubah di Pengaturan &gt; Pembayaran). Kosongkan jenis diskon untuk menghapusnya.</p>
+                <p class="ad-hint">Pilih jenis diskon untuk mengaktifkan. Selama rentang waktunya, harga coret dan harga baru tampil di halaman Harga, dan banner promo otomatis muncul di situs dengan angka yang sama (teks dan warnanya bisa diubah di menu Pembayaran). Kosongkan jenis diskon untuk menghapusnya.</p>
                 <div class="ui-form-grid">
                     <div class="ui-field">
                         <label for="discount_type-btn">Jenis diskon</label>
@@ -72,7 +72,7 @@
         </div>
         <div class="ad-form-actions">
             <button type="submit" class="btn-primary">Simpan paket</button>
-            <a href="{{ route('admin.settings') }}#pembayaran" class="btn-outline">Batal</a>
+            <a href="{{ route('admin.payments') }}" class="btn-outline">Batal</a>
         </div>
     </form>
 @endsection

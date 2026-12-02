@@ -182,7 +182,7 @@ class PlanDiscountTest extends TestCase
         $rows = $plans->mapWithKeys(fn ($p) => [$p->id => ['price' => $p->price, 'is_active' => '1']])->all();
         $first = $plans->first();
 
-        $this->actingAs($admin)->get(route('admin.settings'))->assertOk()->assertSee('Atur harga dan diskon')->assertSee('datetime-local', false);
+        $this->actingAs($admin)->get(route('admin.payments'))->assertOk()->assertSee('Atur harga dan diskon')->assertSee('datetime-local', false);
 
         $rows[$first->id] += ['discount_type' => 'amount', 'discount_value' => 5000, 'discount_label' => 'Promo Cepat', 'discount_starts_at' => '', 'discount_ends_at' => '2030-01-01T12:00'];
         $this->put(route('admin.plans.prices'), ['plans' => $rows])->assertRedirect()->assertSessionHasNoErrors();
@@ -192,7 +192,7 @@ class PlanDiscountTest extends TestCase
         $this->assertSame(5000, $first->discount_value);
         $this->assertSame('2030-01-01 05:00:00', $first->discount_ends_at->toDateTimeString());
         $this->assertTrue($first->isDiscounted());
-        $this->get(route('admin.settings'))->assertOk()->assertSee('Sedang berjalan');
+        $this->get(route('admin.payments'))->assertOk()->assertSee('Sedang berjalan');
 
         // Diskon salah pada satu paket: tidak ada yang tersimpan.
         $rows[$first->id]['discount_value'] = 999999999;

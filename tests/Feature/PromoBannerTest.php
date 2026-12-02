@@ -100,4 +100,25 @@ class PromoBannerTest extends TestCase
 
         $this->assertSame('75%', app(SiteSettings::class)->promoBanner()['number']);
     }
+
+    public function test_popup_pembuka_dan_pita_tampil_di_landing_page_saat_ada_diskon(): void
+    {
+        $plan = \App\Models\Plan::where('is_active', true)->where('price', '>', 0)->firstOrFail();
+        $plan->update(['discount_type' => 'percent', 'discount_value' => 25, 'discount_label' => 'Promo Kilat']);
+
+        $this->get('/')->assertOk()->assertSee('data-pb-pop', false)->assertSee('data-promo-bar', false)->assertSee('Promo Kilat')->assertSee('25%');
+    }
+
+    public function test_diskon_paket_berbeda_banner_menampilkan_yang_terbesar(): void
+    {
+        $plans = \App\Models\Plan::where('is_active', true)->where('price', '>', 0)->orderBy('id')->take(2)->get();
+        $this->assertCount(2, $plans);
+        $plans[0]->update(['discount_type' => 'percent', 'discount_value' => 10, 'discount_label' => 'Diskon Kecil']);
+        $plans[1]->update(['discount_type' => 'percent', 'discount_value' => 40, 'discount_label' => 'Diskon Besar']);
+
+        $b = app(\App\Services\Billing\Promo::class)->banner();
+        $this->assertSame('40%', $b['number']);
+        $this->assertSame('Diskon Besar', $b['headline']);
+        $this->assertSame('Hingga', $b['prefix']);
+    }
 }

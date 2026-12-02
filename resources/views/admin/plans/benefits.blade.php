@@ -4,7 +4,7 @@
 @section('heading', 'Keuntungan Premium')
 @section('subheading', 'Teks di halaman Harga, tabel Gratis vs Premium, dan halaman Langganan pengguna.')
 @section('actions')
-    <a href="{{ route('admin.settings') }}#pembayaran" class="btn-outline"><x-icon name="arrow-left" class="size-4" /> Kembali</a>
+    <a href="{{ route('admin.payments') }}" class="btn-outline"><x-icon name="arrow-left" class="size-4" /> Kembali</a>
 @endsection
 
 @section('content')
@@ -17,6 +17,6 @@
             <div class="ui-field is-wide"><label for="access_premium">Tabel: fitur Premium</label><textarea id="access_premium" name="access_premium" rows="7" class="ui-input" placeholder="Judul | Penjelasan singkat">{{ old('access_premium', $accessPremium) }}</textarea></div>
         </div>
         <p class="ad-hint">Satu baris satu item. Untuk tabel, tulis <code>Judul | Penjelasan</code>; ikon dan tautan baris lama dipertahankan bila judulnya sama. Kosongkan semua untuk kembali ke teks bawaan.</p>
-        <div class="ad-form-actions"><button type="submit" class="btn-primary">Simpan keuntungan</button><a href="{{ route('admin.settings') }}#pembayaran" class="btn-outline">Batal</a></div>
+        <div class="ad-form-actions"><button type="submit" class="btn-primary">Simpan keuntungan</button><a href="{{ route('admin.payments') }}" class="btn-outline">Batal</a></div>
     </form>
 @endsection
