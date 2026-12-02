@@ -138,12 +138,28 @@ class TrafficDashboardTest extends TestCase
             ->assertSee('4 jatah ujian tersisa'); // 2 tiket x 2 jatah
     }
 
-    public function test_staf_tidak_melihat_kartu_paket_tetapi_tetap_melihat_klik_profesi(): void
+    public function test_kartu_gratis_tiket_premium_tampil_di_samping_grafik_aktivitas_untuk_staf_juga(): void
     {
         $staff = User::factory()->create(['role' => 'staff']);
 
         $this->actingAs($staff)->get(route('admin.dashboard'))->assertOk()
-            ->assertDontSee('Gratis, Tiket')->assertSee('Klik terbanyak per profesi');
+            ->assertSee('Gratis, Tiket')->assertSee('Tiket aktif per simulasi');
+    }
+
+    public function test_satu_ip_dihitung_satu_pengunjung_walau_beda_browser_dan_banyak_halaman(): void
+    {
+        $ip = ['REMOTE_ADDR' => '203.0.113.50'];
+        $this->withServerVariables($ip)->withHeader('User-Agent', 'Mozilla/5.0 (Windows NT 10.0) Chrome/120')->get('/')->assertOk();
+        $this->withServerVariables($ip)->withHeader('User-Agent', 'Mozilla/5.0 (iPhone) Mobile Safari')->get('/harga')->assertOk();
+        $this->withServerVariables($ip)->withHeader('User-Agent', 'Mozilla/5.0 (Windows NT 10.0) Chrome/120')->get('/lowongan')->assertOk();
+
+        $this->assertSame(1, PageView::distinct()->count('visitor'));
+
+        $report = app(\App\Services\Traffic\TrafficReport::class)->summary(7);
+        $this->assertSame(1, $report['visitors']);
+        $this->assertSame(PageView::count(), $report['views']);
+        $this->assertSame(1, $report['peak_visitors']); // jam ramai menghitung orang, bukan jumlah halaman
+        $this->assertSame([1, 1, 1], array_column($report['menus'], 'count')); // tiap menu dibuka 1 orang
     }
 
     public function test_dashboard_tanpa_data_dan_rentang_tidak_valid_tetap_aman(): void

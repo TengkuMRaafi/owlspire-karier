@@ -47,7 +47,7 @@ class TrafficReport
         $days = in_array($days, self::RANGES, true) ? $days : self::RANGES[0];
 
         // Cache singkat: dashboard sering dibuka, tetapi angkanya tidak perlu detik-demi-detik.
-        return Cache::remember("admin.traffic.v2.{$days}", 60, fn () => $this->build($days));
+        return Cache::remember("admin.traffic.v3.{$days}", 60, fn () => $this->build($days));
     }
 
     private function build(int $days): array
@@ -60,14 +60,14 @@ class TrafficReport
             ->orderBy('visited_at')
             ->get(['visited_at', 'path', 'visitor', 'career_id', 'city', 'region', 'country', 'source', 'device']);
 
-        // Periode sebelumnya (panjang sama) hanya untuk pembanding naik/turun.
-        $prevTotal = PageView::where('visited_at', '>=', $first->copy()->subDays($days)->utc())
+        // Periode sebelumnya (panjang sama) hanya untuk pembanding naik/turun, dihitung per pengunjung unik (IP).
+        $prevVisitors = PageView::where('visited_at', '>=', $first->copy()->subDays($days)->utc())
             ->where('visited_at', '<', $first->copy()->utc())
-            ->count();
+            ->distinct()->count('visitor');
 
-        $dayViews = [];
-        $dayVisitors = [];
-        $hourTotals = array_fill(0, 24, 0);
+        $views_total = 0;
+        $dayVisitors = [];   // [Y-m-d][visitor]
+        $hourVisitors = [];  // [jam][visitor]
         $all = [];
         $careerClicks = [];
         $careerVisitors = [];
@@ -75,22 +75,24 @@ class TrafficReport
         $unknown = [];
         $menuViews = [];
         $menuVisitors = [];
-        $entrySource = [];   // [visitor|hari] => sumber pada kunjungan pertama hari itu
+        $anySource = [];     // [visitor] => true bila asalnya pernah tercatat
+        $extSource = [];     // [visitor] => asal luar pertama (Google, Instagram, ...)
         $deviceOf = [];      // [visitor] => perangkat
 
         foreach ($views as $v) {
             $t = $v->visited_at->copy()->setTimezone($tz);
             $d = $t->format('Y-m-d');
             $h = (int) $t->format('G');
-            $dayViews[$d] = ($dayViews[$d] ?? 0) + 1;
+            $views_total++;
             $dayVisitors[$d][$v->visitor] = true;
-            $hourTotals[$h]++;
+            $hourVisitors[$h][$v->visitor] = true;
             $all[$v->visitor] = true;
 
             if ($v->career_id) {
                 $careerClicks[$v->career_id] = ($careerClicks[$v->career_id] ?? 0) + 1;
                 $careerVisitors[$v->career_id][$v->visitor] = true;
             }
+
 
             $place = $this->placeName($v->city, $v->region, $v->country);
             if ($place === null) {
@@ -103,63 +105,126 @@ class TrafficReport
             $menuViews[$menu] = ($menuViews[$menu] ?? 0) + 1;
             $menuVisitors[$menu][$v->visitor] = true;
 
-            // Asal dihitung sekali per pengunjung per hari (kunjungan pertama), supaya pindah-pindah halaman tidak menggembungkan "Langsung".
+            // Asal dihitung sekali per pengunjung (IP): asal luar yang pertama bila ada, kalau tidak ada berarti Langsung.
             if ($v->source) {
-                $entrySource[$v->visitor.'|'.$d] ??= $v->source;
+                $anySource[$v->visitor] = true;
+                if ($v->source !== 'Langsung') {
+                    $extSource[$v->visitor] ??= $v->source;
+                }
             }
             if ($v->device) {
                 $deviceOf[$v->visitor] ??= $v->device;
             }
         }
 
-        $daily = [];
-        $maxDay = 0;
-        for ($i = $days - 1; $i >= 0; $i--) { // terlama -> hari ini
-            $d = $today->copy()->subDays($i);
-            $key = $d->format('Y-m-d');
-            $n = $dayViews[$key] ?? 0;
-            $maxDay = max($maxDay, $n);
-            $daily[] = [
-                'date' => $key,
-                'dow' => $d->copy()->locale('id')->isoFormat('ddd'),
-                'day' => $d->format('j'),
-                'label' => $d->copy()->locale('id')->isoFormat('ddd D/M'),
-                'is_today' => $i === 0,
-                'views' => $n,
-                'visitors' => count($dayVisitors[$key] ?? []),
-            ];
+        $hourTotals = [];
+        for ($h = 0; $h < 24; $h++) {
+            $hourTotals[$h] = count($hourVisitors[$h] ?? []); // orang unik yang aktif pada jam itu
         }
 
-        $total = array_sum($hourTotals);
-        $peakHour = $total > 0 ? array_search(max($hourTotals), $hourTotals, true) : null;
-        $busiest = collect($daily)->sortByDesc('views')->first();
+        $entrySource = [];
+        foreach ($anySource as $visitor => $_) {
+            $entrySource[$visitor] = $extSource[$visitor] ?? 'Langsung';
+        }
+
+        $busiest = null;
+        $todayKey = $today->format('Y-m-d');
+        foreach ($dayVisitors as $key => $set) {
+            if ($busiest === null || count($set) > $busiest['visitors']) {
+                $busiest = ['key' => $key, 'visitors' => count($set)];
+            }
+        }
+        if ($busiest) {
+            $busiest['label'] = \Carbon\Carbon::parse($busiest['key'], $tz)->locale('id')->isoFormat('ddd D/M');
+        }
+
         $visitors = count($all);
+        $peakHour = $visitors > 0 ? array_search(max($hourTotals), $hourTotals, true) : null;
+        $menuUnique = array_map('count', $menuVisitors);
+        $yMax = max(4, (int) ceil(max($hourTotals) / 4) * 4);
 
         return [
             'days' => $days,
             'tz' => $today->format('T'),
-            'total' => $total,
+            'views' => $views_total,
             'visitors' => $visitors,
-            'per_visitor' => $visitors > 0 ? round($total / $visitors, 1) : 0,
-            'prev_total' => $prevTotal,
-            'delta' => $prevTotal > 0 ? (int) round(($total - $prevTotal) / $prevTotal * 100) : null,
-            'daily' => $daily,
-            'max_day' => $maxDay,
+            'today_visitors' => count($dayVisitors[$todayKey] ?? []),
+            'per_visitor' => $visitors > 0 ? round($views_total / $visitors, 1) : 0,
+            'prev_visitors' => $prevVisitors,
+            'delta' => $prevVisitors > 0 ? (int) round(($visitors - $prevVisitors) / $prevVisitors * 100) : null,
             'hour_totals' => $hourTotals,
             'max_hour' => max($hourTotals),
+            'y_max' => $yMax,
+            'curve' => $this->curve($hourTotals, $yMax),
             'peak_hour' => $peakHour,
-            'peak_views' => $peakHour === null ? 0 : $hourTotals[$peakHour],
-            'busiest' => $busiest && $busiest['views'] > 0 ? ['label' => $busiest['label'], 'views' => $busiest['views']] : null,
+            'peak_visitors' => $peakHour === null ? 0 : $hourTotals[$peakHour],
+            'busiest' => $busiest && $busiest['visitors'] > 0 ? ['label' => $busiest['label'], 'visitors' => $busiest['visitors']] : null,
             'careers' => $this->topCareers($careerClicks, $careerVisitors),
             'cities' => $this->ranked(array_map('count', $cityVisitors), 8),
             'city_known' => array_sum(array_map('count', $cityVisitors)),
             'city_unknown' => count($unknown),
             'sources' => $this->ranked(array_count_values($entrySource), 8),
             'source_total' => count($entrySource),
-            'menus' => $this->ranked($menuViews, 8, $menuVisitors),
+            'menus' => $this->ranked($menuUnique, 8, null, $menuViews),
             'devices' => $this->ranked(array_count_values($deviceOf), 3),
             'device_total' => count($deviceOf),
         ];
+    }
+
+    /**
+     * Kurva halus (spline monoton, tidak melengkung di bawah nol) untuk grafik jam ramai, dalam ruang gambar 240 x 100.
+     * Mengembalikan path garis, path area (untuk isian gradasi), dan tinggi tiap titik dalam persen.
+     *
+     * @param  array<int,int>  $values  24 nilai (jam 0..23)
+     * @return array{line: string, area: string, pct: array<int,float>}
+     */
+    private function curve(array $values, int $yMax): array
+    {
+        $x = [0.0];
+        $y = [100 - ($values[0] ?? 0) / $yMax * 100];
+        $pct = [];
+        foreach (array_values($values) as $i => $v) {
+            $x[] = ($i + 0.5) * 10;
+            $y[] = 100 - $v / $yMax * 100;
+            $pct[] = round($v / $yMax * 100, 2);
+        }
+        $x[] = 240.0;
+        $y[] = end($y);
+
+        $n = count($x);
+        $d = [];
+        for ($k = 0; $k < $n - 1; $k++) {
+            $d[$k] = ($y[$k + 1] - $y[$k]) / ($x[$k + 1] - $x[$k]);
+        }
+        $m = array_fill(0, $n, 0.0);
+        $m[0] = $d[0];
+        $m[$n - 1] = $d[$n - 2];
+        for ($k = 1; $k < $n - 1; $k++) {
+            $m[$k] = $d[$k - 1] * $d[$k] <= 0 ? 0.0 : ($d[$k - 1] + $d[$k]) / 2;
+        }
+        for ($k = 0; $k < $n - 1; $k++) {
+            if ($d[$k] == 0.0) {
+                $m[$k] = $m[$k + 1] = 0.0;
+                continue;
+            }
+            $a = $m[$k] / $d[$k];
+            $b = $m[$k + 1] / $d[$k];
+            $sum = $a * $a + $b * $b;
+            if ($sum > 9) {
+                $t = 3 / sqrt($sum);
+                $m[$k] = $t * $a * $d[$k];
+                $m[$k + 1] = $t * $b * $d[$k];
+            }
+        }
+
+        $f = fn (float $n) => number_format($n, 2, '.', '');
+        $line = 'M'.$f($x[0]).' '.$f($y[0]);
+        for ($k = 0; $k < $n - 1; $k++) {
+            $h = ($x[$k + 1] - $x[$k]) / 3;
+            $line .= ' C'.$f($x[$k] + $h).' '.$f($y[$k] + $m[$k] * $h).' '.$f($x[$k + 1] - $h).' '.$f($y[$k + 1] - $m[$k + 1] * $h).' '.$f($x[$k + 1]).' '.$f($y[$k + 1]);
+        }
+
+        return ['line' => $line, 'area' => $line.' L240 100 L0 100 Z', 'pct' => $pct];
     }
 
     /**
@@ -168,7 +233,7 @@ class TrafficReport
      * @param  array<string,int>  $counts
      * @param  array<string,array>|null  $visitors  bila diberikan, ikut menampilkan jumlah pengunjung unik per nama
      */
-    private function ranked(array $counts, int $limit, ?array $visitors = null): array
+    private function ranked(array $counts, int $limit, ?array $visitors = null, ?array $views = null): array
     {
         if (! $counts) {
             return [];
@@ -183,6 +248,9 @@ class TrafficReport
             $row = ['name' => (string) $name, 'count' => $n, 'share' => $max > 0 ? round($n / $max * 100) : 0, 'pct' => $sum > 0 ? round($n / $sum * 100) : 0];
             if ($visitors !== null) {
                 $row['visitors'] = count($visitors[$name] ?? []);
+            }
+            if ($views !== null) {
+                $row['views'] = $views[$name] ?? 0;
             }
             $out[] = $row;
         }

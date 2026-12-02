@@ -70,7 +70,7 @@ class TrackPageView
             'visited_at' => now(),
             'path' => mb_substr('/'.ltrim($request->path(), '/'), 0, 190),
             'career_id' => $career instanceof Career ? $career->id : null,
-            'visitor' => hash_hmac('sha1', $ip.'|'.$request->userAgent(), (string) config('app.key')),
+            'visitor' => hash_hmac('sha1', $ip, (string) config('app.key')), // satu IP = satu pengunjung (browser berbeda di IP yang sama tetap dihitung satu)
             'city' => $geo['city'] ?? null,
             'region' => $geo['region'] ?? null,
             'country' => $geo['country'] ?? null,

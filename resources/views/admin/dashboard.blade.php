@@ -138,12 +138,7 @@
                 </div>
             </div>
 
-            {{-- Gratis / Tiket / Premium hanya untuk admin; staf tetap melihat klik per profesi --}}
-            @if ($business)
-                @include('admin.partials.plan-card')
-            @else
-                @include('admin.partials.traffic-careers')
-            @endif
+            @include('admin.partials.plan-card')
         </div>
 
         {{-- Traffic: satu kartu (kunjungan per hari, jam ramai, kota, asal, menu, perangkat) --}}
