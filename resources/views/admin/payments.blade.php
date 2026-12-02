@@ -3,6 +3,9 @@
 @section('title', 'Pembayaran')
 @section('heading', 'Pembayaran')
 @section('subheading', 'Gateway, harga, diskon, dan banner promo Premium.')
+@section('actions')
+    <a href="{{ route('admin.discounts') }}" class="btn-outline"><x-icon name="ticket" class="size-4" /> Atur diskon dengan pratinjau</a>
+@endsection
 
 @php
     $rp = fn ($n) => 'Rp '.number_format($n, 0, ',', '.');

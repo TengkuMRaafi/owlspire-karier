@@ -74,10 +74,17 @@ class TrackPageView
             'city' => $geo['city'] ?? null,
             'region' => $geo['region'] ?? null,
             'country' => $geo['country'] ?? null,
+            'ip' => $this->keepIp($ip, $geo['country'] ?? null),
             'source' => $this->source($request),
             'device' => $this->device((string) $request->userAgent()),
             'platform' => $this->platform((string) $request->userAgent()),
         ]);
+    }
+
+    /** IP asli hanya disimpan untuk pengunjung yang terdeteksi di luar Indonesia (untuk dilihat admin); dari Indonesia cukup hash. */
+    private function keepIp(string $ip, ?string $country): ?string
+    {
+        return $country !== null && $country !== 'ID' && filter_var($ip, FILTER_VALIDATE_IP) ? $ip : null;
     }
 
     /** Asal pengunjung: ?utm_source=... lebih dulu (mis. tautan yang kamu bagikan), lalu situs perujuk (Referer); kosong = Langsung. */

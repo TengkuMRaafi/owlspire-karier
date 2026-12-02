@@ -79,11 +79,11 @@
                 </div>
 
                 <div class="tf-panels">
-                    {{-- Kota / kabupaten (perkiraan dari IP) --}}
+                    {{-- Kota / kabupaten di Indonesia (perkiraan dari IP) + pengunjung dari luar Indonesia --}}
                     <div class="tf-p tf-p-kota">
                         @if ($traffic['cities'])
-                            <p class="tf-cap">Dari kota / kabupaten mana pengunjung membuka web.</p>
-                            <ol class="tf-rank">
+                            <p class="tf-cap">Kota / kabupaten di Indonesia tempat web dibuka@if (count($traffic['cities']) > 4) <b>({{ count($traffic['cities']) }} lokasi, gulir untuk melihat semua)</b>@endif.</p>
+                            <ol class="tf-rank tf-scroll" tabindex="0" aria-label="Daftar kota dan kabupaten">
                                 @foreach ($traffic['cities'] as $c)
                                     <li>
                                         <span class="no">{{ $loop->iteration }}</span>
@@ -93,10 +93,23 @@
                                     </li>
                                 @endforeach
                             </ol>
-                            <p class="tf-note">Pengunjung unik, perkiraan dari IP (jaringan seluler kadang menunjuk kota terdekat operator).@if ($traffic['city_unknown'] > 0) Belum terdeteksi: {{ number_format($traffic['city_unknown']) }} pengunjung.@endif</p>
                         @else
-                            <p class="tf-empty">Belum ada lokasi pengunjung yang terdeteksi.</p>
+                            <p class="tf-empty">Belum ada lokasi pengunjung dari Indonesia yang terdeteksi.</p>
                         @endif
+
+                        @if ($traffic['foreign'])
+                            <h4 class="tf-h4">Dari luar Indonesia <span class="tf-pill">{{ count($traffic['foreign']) }} pengunjung</span></h4>
+                            <ul class="tf-fx tf-scroll" tabindex="0" aria-label="Pengunjung dari luar Indonesia">
+                                @foreach ($traffic['foreign'] as $i => $f)
+                                    <li>
+                                        <span class="cc">{{ $f['cc'] }}</span>
+                                        <span class="nm" title="{{ $f['place'] }}, {{ $f['country'] }}">{{ $f['place'] }}<small>{{ $f['country'] }} &middot; {{ $f['views'] }}x dibuka</small></span>
+                                        <button type="button" class="tf-view" data-fx="{{ $i }}">Lihat</button>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                        <p class="tf-note">Pengunjung unik, perkiraan dari IP (jaringan seluler kadang menunjuk kota terdekat operator). Dari luar Indonesia, IP disimpan supaya bisa dilihat.@if ($traffic['city_unknown'] > 0) Belum terdeteksi: {{ number_format($traffic['city_unknown']) }} pengunjung.@endif</p>
                     </div>
 
                     {{-- Menu / halaman --}}
@@ -140,6 +153,44 @@
                 </div>
             </div>
         </div>
+
+        @if ($traffic['foreign'])
+            <dialog class="tf-dlg" id="tf-fx-dlg" aria-labelledby="tf-fx-title">
+                <div class="tf-dlg-h"><h3 id="tf-fx-title">Detail pengunjung</h3><button type="button" class="tf-dlg-x" data-fx-close aria-label="Tutup">&times;</button></div>
+                <dl class="tf-dlg-dl" id="tf-fx-dl"></dl>
+                <h4 class="tf-h4">Halaman yang dibuka</h4>
+                <ol class="tf-dlg-pages" id="tf-fx-pages"></ol>
+            </dialog>
+            <script type="application/json" id="tf-fx-data">{!! json_encode($traffic['foreign'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}</script>
+            <script>
+                (function () {
+                    var data = JSON.parse(document.getElementById('tf-fx-data').textContent || '[]');
+                    var dlg = document.getElementById('tf-fx-dlg'), dl = document.getElementById('tf-fx-dl'), pages = document.getElementById('tf-fx-pages');
+                    function row(k, v) {
+                        var dt = document.createElement('dt'), dd = document.createElement('dd');
+                        dt.textContent = k; dd.textContent = v || '-'; dl.append(dt, dd); return dd;
+                    }
+                    document.querySelectorAll('#traffic [data-fx]').forEach(function (b) {
+                        b.addEventListener('click', function () {
+                            var f = data[Number(b.dataset.fx)]; if (!f) return;
+                            dl.textContent = ''; pages.textContent = '';
+                            var ip = row('Alamat IP', f.ip || 'Tidak tersimpan (kunjungan lama, sebelum IP dicatat)'); if (f.ip) ip.className = 'is-mono';
+                            row('Lokasi (perkiraan)', f.place + ', ' + f.country);
+                            row('Perangkat', f.platform);
+                            row('Pertama dibuka', f.first); row('Terakhir dibuka', f.last);
+                            row('Halaman dibuka', f.views + 'x');
+                            f.pages.forEach(function (p) {
+                                var li = document.createElement('li'), m = document.createElement('b'), pa = document.createElement('code'), t = document.createElement('small');
+                                m.textContent = p.menu; pa.textContent = p.path; t.textContent = p.at; li.append(m, pa, t); pages.append(li);
+                            });
+                            if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+                        });
+                    });
+                    dlg.querySelector('[data-fx-close]').addEventListener('click', function () { dlg.close(); });
+                    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+                })();
+            </script>
+        @endif
 
         <script>
             // Ganti tab tidak memuat ulang halaman; tautan 7/14/30 hari ikut membawa tab yang sedang dipilih.

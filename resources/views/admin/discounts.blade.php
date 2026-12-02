@@ -1,0 +1,342 @@
+@extends('layouts.admin')
+
+@php
+    $rp = fn ($n) => 'Rp '.number_format($n, 0, ',', '.');
+    $periods = ['month' => 'per bulan', 'quarter' => 'per 3 bulan', 'half' => 'per 6 bulan', 'year' => 'per tahun'];
+    $fmtAt = fn ($d) => $d?->copy()->timezone($tz)->format('Y-m-d\TH:i');
+    $factor = ['half' => 2, 'year' => 4];
+    $site = app(\App\Services\Settings\SiteSettings::class);
+    $pbOn = (bool) (session()->hasOldInput() ? old('promo_enabled') : $banner['enabled']);
+    $pbTone = old('promo_tone', $banner['tone']);
+    $pbTones = [
+        'sunset' => ['Sunset', '#1b1038', '#ff9f1c', '#ff3d77'],
+        'violet' => ['Violet', '#0d1236', '#8b5cf6', '#ec4899'],
+        'emerald' => ['Emerald', '#04231f', '#14b8a6', '#84cc16'],
+        'ocean' => ['Ocean', '#06182f', '#38bdf8', '#6366f1'],
+        'gold' => ['Gold', '#1c1206', '#fbbf24', '#f97316'],
+        'crimson' => ['Crimson', '#2b0711', '#f87171', '#be123c'],
+    ];
+    $bv = fn (string $k) => (string) old('promo_'.$k, $banner[$k] ?? '');
+    // Isi awal pratinjau (diganti skrip begitu halaman terbuka)
+    $sample = ['tone' => 'sunset', 'key' => 'preview', 'url' => '#', 'eyebrow' => 'Penawaran terbaik', 'headline' => 'Diskon Premium', 'prefix' => '', 'number' => '50%', 'suffix' => 'OFF', 'cta' => 'Ambil diskon', 'ends_at' => null];
+@endphp
+@section('title', 'Diskon')
+@section('heading', 'Diskon')
+@section('subheading', 'Isi di kiri, lihat banner atas dan popup langsung di kanan. Diskon yang sudah berakhir otomatis hilang dari situs dan pembayaran.')
+@section('actions')
+    <a href="{{ route('admin.payments') }}" class="btn-outline"><x-icon name="arrow-left" class="size-4" /> Pembayaran</a>
+@endsection
+
+@section('content')
+<style>
+    .dv-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+    @media (min-width: 1100px) { .dv-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } .dv-side { position: sticky; top: 16px; } }
+    .dv-form { display: grid; gap: 20px; min-width: 0; }
+    .dv-form > * { min-width: 0; }
+    .dv-plan { display: grid; gap: .8rem; padding: 1rem 1.1rem; border: 1px solid var(--color-graphite-200, #dbe2ee); border-radius: 1rem; background: #fff; }
+    .dv-plan-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; }
+    .dv-plan-h b { font-size: .95rem; }
+    .dv-plan-h small { font-weight: 600; color: var(--color-graphite-500, #667794); }
+    .dv-st { padding: .18rem .6rem; border-radius: 999px; background: var(--color-graphite-100, #edf0f5); font-size: .7rem; font-weight: 800; color: var(--color-graphite-600, #4a5a73); }
+    .dv-st.is-live { background: #d1fae5; color: #047857; }
+    .dv-st.is-soon { background: #fef3c7; color: #92400e; }
+    .dv-g { display: grid; gap: .8rem 1rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+    .dv-g .is-wide { grid-column: 1 / -1; }
+    .dv-g.is-none { opacity: .55; }
+    .dv-follow { margin: 0; font-size: .8rem; color: var(--color-graphite-500, #667794); }
+    .dv-sub { margin: 0; font-size: .95rem; font-weight: 800; }
+    .dv-note { margin: 0; font-size: .78rem; color: var(--color-graphite-500, #667794); }
+    .dv-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 18px; border-top: 1px solid var(--color-graphite-200, #dbe2ee); }
+    @media (max-width: 639px) { .dv-actions { flex-direction: column-reverse; } .dv-actions > * { width: 100%; justify-content: center; } }
+    .dv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .dv-head h2 { font-size: 15px; font-weight: 600; margin: 0; }
+    .dv-tabs { display: inline-flex; border: 1px solid var(--color-graphite-200, #dbe2ee); border-radius: 8px; overflow: hidden; }
+    .dv-tabs button { padding: 6px 14px; font-size: 13px; background: transparent; border: 0; cursor: pointer; color: inherit; }
+    .dv-tabs button[aria-pressed="true"] { background: #2f58b3; color: #fff; }
+    .dv-stage { padding: 14px; border-radius: 12px; background: #eef2f8; overflow: hidden; }
+    .dv-stage .pb-bar { margin: 0; position: relative; top: 0; }
+    .dv-stage[hidden], .dv-empty[hidden], .dv-pane[hidden] { display: none; }
+    .dv-empty { padding: 2rem 1rem; border-radius: 12px; background: var(--color-graphite-50, #f6f8fb); text-align: center; font-size: .85rem; line-height: 1.5; color: var(--color-graphite-500, #667794); }
+    .dv-pop.pb-pop { position: relative; inset: auto; z-index: 0; display: block; padding: 0; background: none; }
+    .dv-pop .pb-pop-card { opacity: 1; transform: none; margin: 0 auto; animation: pbBg 9s ease-in-out infinite alternate; }
+    .dv-pop .pb-pop-cta, .dv-pop .pb-pop-later { cursor: default; }
+    .dv-state { margin: 10px 0 0; font-size: .8rem; font-weight: 700; color: var(--color-graphite-600, #4a5a73); }
+    .dv-prices { display: grid; gap: .5rem; margin: 16px 0 0; padding: 0; list-style: none; }
+    .dv-prices li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .8rem; padding: .6rem .8rem; border-radius: .8rem; background: var(--color-graphite-50, #f6f8fb); font-size: .85rem; }
+    .dv-prices b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .dv-prices s { margin-left: .4rem; font-size: .8rem; font-weight: 600; color: var(--color-graphite-500, #667794); }
+    .dv-prices em { font-style: normal; font-size: .72rem; font-weight: 800; color: #047857; }
+    .dv-prices em.is-muted { color: var(--color-graphite-500, #667794); font-weight: 600; }
+    .dv-h3 { margin: 16px 0 0; font-size: .8rem; font-weight: 800; color: var(--color-graphite-700, #34435c); }
+</style>
+
+<div class="dv-grid">
+    <form id="dv-form" method="POST" action="{{ route('admin.plans.prices') }}" class="pn-card ad-block ad-form dv-form" autocomplete="off">
+        @csrf @method('PUT')
+        <input type="hidden" name="back" value="discounts">
+        <input type="hidden" name="promo_present" value="1">
+
+        @foreach ($plans as $p)
+            @php
+                $k = "plans.{$p->id}.";
+                $canFollow = $p->code !== \App\Models\Plan::QUARTER_CODE && in_array($p->interval, ['half', 'year'], true);
+                $isFollow = $canFollow && (bool) (old('plans') ? old("plans.{$p->id}.follow_quarter") : $p->follow_quarter);
+                $type = (string) old($k.'discount_type', $p->discount_type);
+            @endphp
+            <section class="dv-plan" data-dv-plan data-code="{{ $p->code }}" data-name="{{ $p->name }}" data-period="{{ $periods[$p->interval] ?? '' }}" data-factor="{{ $isFollow ? ($factor[$p->interval] ?? 1) : 0 }}">
+                <div class="dv-plan-h">
+                    <b>{{ $p->name }} <small>({{ $periods[$p->interval] ?? $p->interval }})</small></b>
+                    <span class="dv-st" data-dv-st></span>
+                </div>
+                @if ($p->is_active) <input type="hidden" name="plans[{{ $p->id }}][is_active]" value="1"> @endif
+                @if ($isFollow) <input type="hidden" name="plans[{{ $p->id }}][follow_quarter]" value="1"> @endif
+
+                <div class="dv-g">
+                    <div class="ui-field">
+                        <label for="dv-price-{{ $p->id }}">Harga normal (Rp)</label>
+                        <input id="dv-price-{{ $p->id }}" type="number" min="0" name="plans[{{ $p->id }}][price]" value="{{ old($k.'price', $p->price) }}" class="ui-input" required data-dv-price @readonly($isFollow)>
+                    </div>
+                    @if ($isFollow)
+                        <p class="dv-follow is-wide" style="align-self:end">Ikut harga dan diskon paket 3 bulan (otomatis {{ $factor[$p->interval] ?? 1 }}x). Ubah di paket 3 bulan.</p>
+                    @else
+                        <div class="ui-field">
+                            <label for="dt-{{ $p->id }}">Jenis diskon</label>
+                            <x-dropdown :name="'plans['.$p->id.'][discount_type]'" :id="'dt-'.$p->id" block all="Tanpa diskon" aria="Jenis diskon" :options="$discountTypes" :value="$type" />
+                            @error($k.'discount_type')<small class="text-red-700">{{ $message }}</small>@enderror
+                        </div>
+                    @endif
+                </div>
+
+                @unless ($isFollow)
+                    <div class="dv-g @if ($type === '') is-none @endif" data-dv-fields>
+                        <div class="ui-field">
+                            <label for="dv-val-{{ $p->id }}">Besar diskon</label>
+                            <input id="dv-val-{{ $p->id }}" type="number" min="1" inputmode="numeric" name="plans[{{ $p->id }}][discount_value]" value="{{ old($k.'discount_value', $p->discount_value) }}" class="ui-input" placeholder="mis. 30" data-dv-value @disabled($type === '')>
+                            @error($k.'discount_value')<small class="text-red-700">{{ $message }}</small>@enderror
+                        </div>
+                        <div class="ui-field">
+                            <label for="dv-lb-{{ $p->id }}">Nama promo</label>
+                            <input id="dv-lb-{{ $p->id }}" maxlength="60" name="plans[{{ $p->id }}][discount_label]" value="{{ old($k.'discount_label', $p->discount_label) }}" class="ui-input" placeholder="mis. Promo Akhir Tahun" data-dv-label @disabled($type === '')>
+                        </div>
+                        <div class="ui-field">
+                            <label for="dv-st-{{ $p->id }}">Mulai</label>
+                            <input id="dv-st-{{ $p->id }}" type="datetime-local" name="plans[{{ $p->id }}][discount_starts_at]" value="{{ old($k.'discount_starts_at', $fmtAt($p->discount_starts_at)) }}" class="ui-input" data-dv-start @disabled($type === '')>
+                            <small>Kosong = langsung berlaku.</small>
+                            @error($k.'discount_starts_at')<small class="text-red-700">{{ $message }}</small>@enderror
+                        </div>
+                        <div class="ui-field">
+                            <label for="dv-en-{{ $p->id }}">Berakhir</label>
+                            <input id="dv-en-{{ $p->id }}" type="datetime-local" name="plans[{{ $p->id }}][discount_ends_at]" value="{{ old($k.'discount_ends_at', $fmtAt($p->discount_ends_at)) }}" class="ui-input" data-dv-end @disabled($type === '')>
+                            <small>Lewat waktu ini diskon hilang sendiri. Zona waktu {{ $tz }}.</small>
+                            @error($k.'discount_ends_at')<small class="text-red-700">{{ $message }}</small>@enderror
+                        </div>
+                    </div>
+                @endunless
+            </section>
+        @endforeach
+
+        <section class="dv-plan">
+            <h3 class="dv-sub">Tampilan banner dan popup</h3>
+            <p class="dv-note">Otomatis mengikuti diskon di atas (angka, nama promo, waktu berakhir). Centang kotak di bawah hanya bila ingin mengubah teks, warna, atau tautannya sendiri.</p>
+            <label class="au-remember"><input type="checkbox" name="promo_enabled" value="1" @checked($pbOn)> Ubah isi banner dan popup sendiri (opsional)</label>
+
+            <fieldset class="pv-tones">
+                <legend>Warna</legend>
+                @foreach ($pbTones as $key => [$name, $base, $c1, $c2])
+                    <label class="pv-tone">
+                        <input type="radio" name="promo_tone" value="{{ $key }}" @checked($pbTone === $key)>
+                        <span class="pv-sw" style="--s0: {{ $base }}; --s1: {{ $c1 }}; --s2: {{ $c2 }}" aria-hidden="true"></span>
+                        {{ $name }}
+                    </label>
+                @endforeach
+            </fieldset>
+
+            <div class="pv-grid">
+                <div class="ui-field is-wide"><label for="promo_headline">Teks utama</label><input id="promo_headline" name="promo_headline" maxlength="40" value="{{ $bv('headline') }}" class="ui-input" placeholder="mis. Promo Akhir Tahun"></div>
+                <div class="ui-field"><label for="promo_cta">Label tombol</label><input id="promo_cta" name="promo_cta" maxlength="24" value="{{ $bv('cta') }}" class="ui-input" placeholder="Ambil diskon"></div>
+                <div class="ui-field is-full"><label for="promo_eyebrow">Teks kecil di atas judul</label><input id="promo_eyebrow" name="promo_eyebrow" maxlength="30" value="{{ $bv('eyebrow') }}" class="ui-input" placeholder="Penawaran terbaik"></div>
+                <div class="ui-field"><label for="promo_prefix">Awalan angka</label><input id="promo_prefix" name="promo_prefix" maxlength="12" value="{{ $bv('prefix') }}" class="ui-input" placeholder="Hingga"></div>
+                <div class="ui-field"><label for="promo_number">Angka</label><input id="promo_number" name="promo_number" maxlength="12" value="{{ $bv('number') }}" class="ui-input" placeholder="75%"></div>
+                <div class="ui-field"><label for="promo_suffix">Akhiran angka</label><input id="promo_suffix" name="promo_suffix" maxlength="12" value="{{ $bv('suffix') }}" class="ui-input" placeholder="OFF"></div>
+                <div class="ui-field is-wide"><label for="promo_url">Tautan saat diklik</label><input id="promo_url" type="url" name="promo_url" value="{{ $bv('url') }}" class="ui-input" placeholder="kosong = halaman Harga"></div>
+                <div class="ui-field"><label for="promo_ends_at">Berakhir pada</label><input id="promo_ends_at" type="datetime-local" name="promo_ends_at" value="{{ old('promo_ends_at', $banner['ends_at'] ? \Illuminate\Support\Carbon::parse($banner['ends_at'])->timezone($tz)->format('Y-m-d\TH:i') : '') }}" class="ui-input"></div>
+            </div>
+            <p class="dv-note">Kolom yang dikosongkan memakai isi otomatis dari diskon. Pengunjung bisa menutup popup, banner atas tetap tampil sampai promo berakhir.</p>
+        </section>
+
+        <div class="dv-actions">
+            <a href="{{ route('admin.payments') }}" class="btn-outline">Batal</a>
+            <button type="submit" class="btn-primary">Simpan diskon</button>
+        </div>
+    </form>
+
+    <aside class="pn-card ad-block dv-side" aria-label="Pratinjau diskon">
+        <div class="dv-head">
+            <h2>Pratinjau</h2>
+            <div class="dv-tabs" role="group" aria-label="Jenis tampilan">
+                <button type="button" data-tab="banner" aria-pressed="true">Banner atas</button>
+                <button type="button" data-tab="popup" aria-pressed="false">Popup</button>
+            </div>
+        </div>
+
+        <div class="dv-empty" data-dv-empty hidden></div>
+
+        <div class="dv-stage" data-dv-stage>
+            <div class="dv-pane" data-pane="banner">
+                @include('partials.promo-bar', ['inset' => true, 'promoPreview' => $sample])
+            </div>
+            <div class="dv-pane" data-pane="popup" hidden>
+                <div class="pb-pop dv-pop" data-tone="sunset" data-dv-pop>
+                    <div class="pb-pop-card">
+                        <i class="pb-pop-rays" aria-hidden="true"></i><i class="pb-ring" aria-hidden="true"></i><i class="pb-ring" aria-hidden="true" style="animation-delay: 1s"></i>
+                        @foreach (range(1, 14) as $i)<i class="pb-cf" aria-hidden="true" style="--x: {{ ($i * 31) % 98 }}%; --t: {{ 3.4 + ($i % 5) * .7 }}s; --dl: -{{ ($i * 0.9) % 5 }}s; --c: var(--cf{{ $i % 4 }}); --r: {{ ($i % 2 ? 1 : -1) * (360 + $i * 25) }}deg"></i>@endforeach
+                        <span class="pb-pop-x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+                        <span class="pb-pop-eye" data-pp="eyebrow"></span>
+                        <h2 class="pb-pop-head" data-pp="headline"></h2>
+                        <div class="pb-pop-off" data-pp="off">
+                            <small data-pp="prefix"></small><strong data-pp="number"></strong><small data-pp="suffix"></small>
+                        </div>
+                        <p class="pb-pop-left" data-pp="left" hidden>Berakhir dalam <time data-pp="left-t"></time></p>
+                        <span class="pb-pop-cta" data-pp="cta"></span>
+                        <span class="pb-pop-later">Nanti saja</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p class="dv-state" data-dv-state aria-live="polite"></p>
+
+        <h3 class="dv-h3">Harga yang dibayar pembeli sekarang</h3>
+        <ul class="dv-prices" data-dv-prices></ul>
+        <p class="dv-note" style="margin-top:10px">Pratinjau memakai jam di perangkatmu. Setelah waktu berakhir, diskon otomatis hilang dari banner, popup, halaman Harga, dan tagihan baru (harga kembali normal).</p>
+    </aside>
+</div>
+
+<script>
+(() => {
+    const form = document.getElementById('dv-form');
+    const side = document.querySelector('.dv-side');
+    const q = (r, s) => r.querySelector(s);
+    const plans = [...form.querySelectorAll('[data-dv-plan]')];
+    const rp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    const dayFmt = (d) => d.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const num = (el) => (el && !el.disabled ? Number(el.value) || 0 : 0);
+    const txt = (el) => (el && !el.disabled ? el.value.trim() : '');
+    const at = (el) => (el && !el.disabled && el.value ? new Date(el.value) : null);
+    const tabBtns = [...document.querySelectorAll('[data-tab]')];
+
+    // Hitung satu paket: harga normal, potongan, status (none | soon | live | ended), waktu mulai/berakhir.
+    function calc(box) {
+        const factor = Number(box.dataset.factor) || 0;
+        let src = box, mult = 1;
+        if (factor) { src = plans.find((b) => b.dataset.code === 'premium-3m') || box; mult = factor; }
+        const price = (factor ? num(q(src, '[data-dv-price]')) * mult : num(q(box, '[data-dv-price]')));
+        const typeEl = q(src, '[name$="[discount_type]"]');
+        const type = typeEl ? typeEl.value : '';
+        let v = num(q(src, '[data-dv-value]'));
+        if (type === 'amount') v *= mult;
+        let cut = 0;
+        if (type === 'percent') cut = Math.floor(price * Math.min(v, 100) / 100);
+        if (type === 'amount') cut = v;
+        cut = Math.max(0, Math.min(cut, price - 1000));
+        const start = at(q(src, '[data-dv-start]')), end = at(q(src, '[data-dv-end]')), now = new Date();
+        let status = 'none';
+        if (type && v > 0 && cut > 0) status = (start && start > now) ? 'soon' : ((end && end < now) ? 'ended' : 'live');
+        return { box, price, cut, pct: price > 0 ? Math.floor(cut / price * 100) : 0, status, start, end, label: txt(q(src, '[data-dv-label]')) };
+    }
+
+    function timeLeft(end) {
+        const ms = end ? end.getTime() - Date.now() : 0;
+        if (!(ms > 0)) return '';
+        const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+        return d > 0 ? d + ' hari ' + h + ' jam' : (h > 0 ? h + ' jam ' + (m % 60) + ' menit' : (m % 60) + ' menit');
+    }
+
+    const bar = q(side, '.pb-bar'), pop = q(side, '[data-dv-pop]');
+    const put = (root, attr, key, t) => { const e = q(root, '[' + attr + '=' + key + ']'); if (e) e.textContent = t; };
+    const hide = (root, attr, key, h) => { const e = q(root, '[' + attr + '=' + key + ']'); if (e) e.hidden = h; };
+    const man = (n) => { const e = form.elements['promo_' + n]; return e ? e.value.trim() : ''; };
+
+    function render() {
+        const rows = plans.map(calc);
+        // Kolom diskon redup dan kosong bila "Tanpa diskon".
+        plans.forEach((b, i) => {
+            const r = rows[i], st = q(b, '[data-dv-st]');
+            st.className = 'dv-st' + (r.status === 'live' ? ' is-live' : (r.status === 'soon' ? ' is-soon' : ''));
+            st.textContent = { live: 'Diskon berjalan', soon: 'Terjadwal', ended: 'Sudah berakhir', none: 'Tanpa diskon' }[r.status];
+        });
+
+        // Daftar harga: yang dibayar pembeli sekarang (diskon hanya bila sedang berjalan).
+        const ul = q(side, '[data-dv-prices]');
+        ul.innerHTML = '';
+        rows.forEach((r) => {
+            const li = document.createElement('li');
+            const left = document.createElement('span'); left.textContent = r.box.dataset.name;
+            const right = document.createElement('span');
+            const b = document.createElement('b'); b.textContent = rp(r.status === 'live' ? r.price - r.cut : r.price);
+            right.append(b);
+            if (r.status === 'live') {
+                const s = document.createElement('s'); s.textContent = rp(r.price); right.append(s);
+                const em = document.createElement('em'); em.textContent = ' Hemat ' + r.pct + '%'; right.append(em);
+            } else {
+                const em = document.createElement('em'); em.className = 'is-muted';
+                em.textContent = { soon: ' diskon mulai ' + (r.start ? dayFmt(r.start) : ''), ended: ' diskon sudah berakhir, harga normal', none: ' harga normal' }[r.status] || '';
+                right.append(em);
+            }
+            li.append(left, right); ul.append(li);
+        });
+
+        // Promo otomatis = diskon dengan potongan terbesar yang berjalan (atau terjadwal).
+        const act = rows.filter((r) => r.status === 'live' || r.status === 'soon').sort((a, b) => b.pct - a.pct)[0] || null;
+        const pcts = new Set(rows.filter((r) => r.status === 'live' || r.status === 'soon').map((r) => r.pct));
+        const manual = form.elements.promo_enabled.checked;
+        const tone = form.querySelector('[name=promo_tone]:checked');
+        const auto = { eyebrow: 'Penawaran terbaik', headline: act ? (act.label || 'Diskon Premium') : 'Diskon spesial', prefix: pcts.size > 1 ? 'Hingga' : '', number: act ? act.pct + '%' : '50%', suffix: 'OFF', cta: 'Ambil diskon' };
+        const pick = (k) => (manual && man(k)) || auto[k];
+        const mEnd = manual && man('ends_at') ? new Date(man('ends_at')) : null;
+        const end = manual ? mEnd : (act ? act.end : null);
+
+        const stage = q(side, '[data-dv-stage]'), empty = q(side, '[data-dv-empty]'), state = q(side, '[data-dv-state]');
+        const showing = !!act || (manual && !(mEnd && mEnd < new Date()));
+        stage.hidden = !showing; empty.hidden = showing;
+        if (!showing) {
+            const ended = rows.some((r) => r.status === 'ended');
+            empty.textContent = ended
+                ? 'Diskon sudah berakhir. Banner dan popup otomatis tidak tampil, dan harga di pembayaran kembali normal.'
+                : 'Tanpa diskon. Tidak ada banner atau popup di situs, dan semua paket memakai harga normal.';
+            state.textContent = '';
+        } else {
+            state.textContent = manual ? 'Teks diubah sendiri: ini yang tampil di situs.'
+                : (act && act.status === 'soon' ? 'Terjadwal: baru tampil di situs mulai ' + dayFmt(act.start) + '.' : (act ? 'Otomatis dari diskon yang sedang berjalan.' : 'Banner manual tanpa diskon paket.'));
+        }
+
+        const t = manual && tone ? tone.value : 'sunset';
+        bar.dataset.tone = t; pop.dataset.tone = t;
+        ['eyebrow', 'headline', 'cta', 'prefix', 'number', 'suffix'].forEach((k) => { put(bar, 'data-pv', k, pick(k)); put(pop, 'data-pp', k, pick(k)); });
+        hide(bar, 'data-pv', 'prefix', !pick('prefix')); hide(bar, 'data-pv', 'suffix', !pick('suffix')); hide(bar, 'data-pv', 'off', !pick('number'));
+        hide(pop, 'data-pp', 'prefix', !pick('prefix')); hide(pop, 'data-pp', 'suffix', !pick('suffix')); hide(pop, 'data-pp', 'off', !pick('number'));
+        const left = timeLeft(end);
+        put(bar, 'data-pv', 'left-t', left); hide(bar, 'data-pv', 'left', !left);
+        put(pop, 'data-pp', 'left-t', left); hide(pop, 'data-pp', 'left', !left);
+    }
+
+    // "Tanpa diskon": semua isian diskon paket itu dikosongkan dan dikunci, tersisa harga normal.
+    function syncNone(e) {
+        const hidden = e.target.closest('[name$="[discount_type]"]');
+        if (!hidden) return;
+        const box = hidden.closest('[data-dv-plan]'), f = q(box, '[data-dv-fields]');
+        const none = hidden.value === '';
+        f.classList.toggle('is-none', none);
+        f.querySelectorAll('input').forEach((i) => { if (none) i.value = ''; i.disabled = none; });
+    }
+
+    form.addEventListener('input', render);
+    form.addEventListener('change', (e) => { syncNone(e); setTimeout(render, 0); });
+    tabBtns.forEach((b) => b.addEventListener('click', () => {
+        tabBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        side.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
+    }));
+    render();
+    setInterval(render, 30000); // status dan hitung mundur ikut berjalan tanpa perlu muat ulang
+})();
+</script>
+@endsection

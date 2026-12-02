@@ -50,7 +50,7 @@ class TrafficReport
         $days = in_array($days, self::RANGES, true) ? $days : self::RANGES[0];
 
         // Cache singkat: dashboard sering dibuka, tetapi angkanya tidak perlu detik-demi-detik.
-        return Cache::remember("admin.traffic.v4.{$days}", 60, fn () => $this->build($days));
+        return Cache::remember("admin.traffic.v5.{$days}", 60, fn () => $this->build($days));
     }
 
     private function build(int $days): array
@@ -61,7 +61,7 @@ class TrafficReport
 
         $views = PageView::where('visited_at', '>=', $first->copy()->utc())
             ->orderBy('visited_at')
-            ->get(['visited_at', 'path', 'visitor', 'career_id', 'city', 'region', 'country', 'device', 'platform']);
+            ->get(['visited_at', 'path', 'visitor', 'career_id', 'city', 'region', 'country', 'ip', 'device', 'platform']);
 
         // Periode sebelumnya (panjang sama) hanya untuk pembanding naik/turun, dihitung per pengunjung unik (IP).
         $prevVisitors = PageView::where('visited_at', '>=', $first->copy()->subDays($days)->utc())
@@ -76,6 +76,7 @@ class TrafficReport
         $careerVisitors = [];
         $cityVisitors = [];
         $unknown = [];
+        $foreign = [];       // [visitor] => rincian pengunjung dari luar Indonesia
         $menuViews = [];
         $menuVisitors = [];
         $deviceOf = [];      // [visitor] => perangkat (iPhone, Android (HP), Windows, ...)
@@ -96,13 +97,26 @@ class TrafficReport
 
 
             $place = $this->placeName($v->city, $v->region, $v->country);
+            $menu = $this->menuName((string) $v->path);
             if ($place === null) {
                 $unknown[$v->visitor] = true;
+            } elseif ($v->country && $v->country !== 'ID') {
+                // Di luar Indonesia: tidak masuk daftar kota, tetapi bisa dilihat satu per satu (IP, perangkat, halaman yang dibuka).
+                $f = &$foreign[$v->visitor];
+                $f ??= ['ip' => null, 'place' => $place, 'cc' => $v->country, 'platform' => null, 'views' => 0, 'first' => $t, 'last' => $t, 'pages' => []];
+                $f['views']++;
+                $f['last'] = $t;
+                $f['ip'] ??= $v->ip;
+                $f['platform'] ??= $v->platform ?: null;
+                $f['pages'][] = ['t' => $t->copy(), 'menu' => $menu, 'path' => (string) $v->path];
+                if (count($f['pages']) > 40) {
+                    array_shift($f['pages']);
+                }
+                unset($f);
             } else {
                 $cityVisitors[$place][$v->visitor] = true;
             }
 
-            $menu = $this->menuName((string) $v->path);
             $menuViews[$menu] = ($menuViews[$menu] ?? 0) + 1;
             $menuVisitors[$menu][$v->visitor] = true;
 
@@ -150,13 +164,55 @@ class TrafficReport
             'peak_visitors' => $peakHour === null ? 0 : $hourTotals[$peakHour],
             'busiest' => $busiest && $busiest['visitors'] > 0 ? ['label' => $busiest['label'], 'visitors' => $busiest['visitors']] : null,
             'careers' => $this->topCareers($careerClicks, $careerVisitors),
-            'cities' => $this->ranked(array_map('count', $cityVisitors), 8),
+            'cities' => $this->ranked(array_map('count', $cityVisitors), 200), // kota/kabupaten Indonesia; dashboard menampilkan 4 baris lalu digulir
+            'foreign' => $this->foreignList($foreign),
             'city_known' => array_sum(array_map('count', $cityVisitors)),
             'city_unknown' => count($unknown),
             'menus' => $this->ranked($menuUnique, 8, null, $menuViews),
             'devices' => $this->ranked(array_count_values($deviceOf), 6),
             'device_total' => count($deviceOf),
         ];
+    }
+
+    /**
+     * Pengunjung dari luar Indonesia, terbaru dulu (maksimal 50), siap ditampilkan di jendela rincian.
+     *
+     * @param  array<string,array>  $foreign
+     * @return list<array<string,mixed>>
+     */
+    private function foreignList(array $foreign): array
+    {
+        uasort($foreign, fn ($a, $b) => $b['last']->getTimestamp() <=> $a['last']->getTimestamp());
+        $fmt = fn ($c) => $c->copy()->locale('id')->isoFormat('D MMM YYYY, HH.mm');
+
+        $out = [];
+        foreach (array_slice($foreign, 0, 50) as $f) {
+            $out[] = [
+                'ip' => $f['ip'],
+                'place' => $f['place'],
+                'cc' => $f['cc'],
+                'country' => $this->countryName($f['cc']),
+                'platform' => $f['platform'],
+                'views' => $f['views'],
+                'first' => $fmt($f['first']),
+                'last' => $fmt($f['last']),
+                'pages' => array_map(fn ($p) => ['at' => $fmt($p['t']), 'menu' => $p['menu'], 'path' => $p['path']], array_reverse($f['pages'])),
+            ];
+        }
+
+        return $out;
+    }
+
+    private function countryName(string $cc): string
+    {
+        if (class_exists(\Locale::class)) {
+            $n = \Locale::getDisplayRegion('-'.$cc, 'id');
+            if ($n && $n !== $cc && ! str_starts_with($n, 'Unknown')) {
+                return $n;
+            }
+        }
+
+        return $cc;
     }
 
     /**
