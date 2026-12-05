@@ -11,10 +11,17 @@
         </defs>
     </svg>
 
+    @php $scEn = \App\Support\UiLang::isEn(); @endphp
     <div id="seleksi" class="sx-head">
-        <p class="eyebrow">Pilih simulasi</p>
-        <h2 class="font-display">Mau latihan yang mana?</h2>
-        <p>Tiap simulasi dikerjakan dengan timer dan penilaian di server, seperti ujian sebenarnya.</p>
+        @if ($scEn)
+            <p class="eyebrow">Career simulation</p>
+            <h2 class="font-display">Practice for the career you want</h2>
+            <p>Pick a role and get timed questions for it, graded on the server like a real assessment. Indonesia-specific civil service exams are listed below.</p>
+        @else
+            <p class="eyebrow">Pilih simulasi</p>
+            <h2 class="font-display">Mau latihan yang mana?</h2>
+            <p>Tiap simulasi dikerjakan dengan timer dan penilaian di server, seperti ujian sebenarnya.</p>
+        @endif
     </div>
 
     @php
@@ -25,42 +32,87 @@
         ];
     @endphp
 
-    <div class="sc-grid">
+    @php ob_start(); @endphp
+        {{-- Kartu keempat: Simulasi Jalur Karier. Peran dipilih bebas; keahlian hanya menyarankan urutan. --}}
+        <article class="sc-card sc-card-career" style="--i: {{ $scEn ? 0 : $types->count() }}" data-reveal>
+            <span class="sc-ic" aria-hidden="true"><svg viewBox="0 0 32 32"><use href="#sc-l-compass"/></svg></span>
+            <h3 class="font-display">{{ $scEn ? 'Career Path Simulation' : 'Simulasi Jalur Karier' }}</h3>
+            <p class="sc-desc">{{ $scEn ? 'Choose the role you are aiming for from the career list. The simulation questions follow that role.' : 'Pilih peran yang kamu tuju dari daftar karier. Soal simulasinya mengikuti peran itu.' }}</p>
+            <ul class="sc-facts">
+                <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['soal'] !!}</svg>{{ $careerTotal }} {{ $scEn ? 'career roles to choose' : 'pilihan peran' }}</li>
+                <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['menit'] !!}</svg>{{ $scEn ? 'Questions matched to the role' : 'Soal sesuai peran' }}</li>
+                <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['server'] !!}</svg>{{ $scEn ? 'Graded on the server' : 'Dinilai di server' }}</li>
+            </ul>
+            <a href="{{ route('exam.index') }}#karier" class="btn-primary sc-btn">{{ $scEn ? 'Choose a role' : 'Pilih peran' }}</a>
+        </article>
+    @php $scCareerCard = ob_get_clean(); @endphp
+
+    <div @class(['sc-grid', 'is-intl' => $scEn])>
+        @if ($scEn)
+            {!! $scCareerCard !!}
+            <p class="sc-intl-note">Indonesia-only exams <span>(civil service, state-owned enterprises, police &amp; military)</span></p>
+        @endif
         @foreach ($types as $i => $type)
             @php
                 $key = strtolower($type->code.' '.$type->name);
                 $icon = str_contains($key, 'cpns') ? 'cpns' : (str_contains($key, 'bumn') ? 'bumn' : (str_contains($key, 'polri') ? 'polri' : (str_contains($key, 'tni') ? 'tni' : 'cpns')));
                 $trialQ = (int) $type->segments->sum(fn ($s) => min($s->question_count_trial, $s->questions_count));
             @endphp
-            <article class="sc-card" style="--i: {{ $i }}" data-reveal>
+            <article @class(['sc-card', 'sc-local' => $scEn]) style="--i: {{ $scEn ? $i + 1 : $i }}" data-reveal>
+                @if ($scEn)<span class="sc-only">Indonesia only</span>@endif
                 <span class="sc-ic" aria-hidden="true"><svg viewBox="0 0 32 32"><use href="#sc-l-{{ $icon }}"/></svg></span>
                 <h3 class="font-display">{{ $type->name }}</h3>
                 <p class="sc-desc">{{ $type->description }}</p>
                 <ul class="sc-facts">
-                    <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['soal'] !!}</svg>{{ $trialQ }} soal</li>
-                    <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['menit'] !!}</svg>{{ (int) ($type->trial_duration_seconds / 60) }} menit</li>
-                    <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['server'] !!}</svg>Dinilai di server</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['soal'] !!}</svg>{{ $trialQ }} {{ $scEn ? 'questions' : 'soal' }}</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['menit'] !!}</svg>{{ (int) ($type->trial_duration_seconds / 60) }} {{ $scEn ? 'minutes' : 'menit' }}</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['server'] !!}</svg>{{ $scEn ? 'Graded on the server' : 'Dinilai di server' }}</li>
                 </ul>
                 @if ($trialQ > 0)
-                    <a href="{{ route('exam.show', $type) }}" class="btn-primary sc-btn">Coba simulasi</a>
+                    <a href="{{ route('exam.show', $type) }}" @class(['sc-btn', 'btn-primary' => ! $scEn, 'btn-outline' => $scEn])>{{ $scEn ? 'Try simulation' : 'Coba simulasi' }}</a>
                 @else
-                    <span class="btn-outline sc-btn is-off" aria-disabled="true">Soal sedang disiapkan</span>
+                    <span class="btn-outline sc-btn is-off" aria-disabled="true">{{ $scEn ? 'Questions coming soon' : 'Soal sedang disiapkan' }}</span>
                 @endif
             </article>
         @endforeach
 
-        {{-- Kartu keempat: Simulasi Jalur Karier. Peran dipilih bebas; keahlian hanya menyarankan urutan. --}}
-        <article class="sc-card sc-card-career" style="--i: {{ $types->count() }}" data-reveal>
-            <span class="sc-ic" aria-hidden="true"><svg viewBox="0 0 32 32"><use href="#sc-l-compass"/></svg></span>
-            <h3 class="font-display">Simulasi Jalur Karier</h3>
-            <p class="sc-desc">Pilih peran yang kamu tuju dari daftar karier. Soal simulasinya mengikuti peran itu.</p>
-            <ul class="sc-facts">
-                <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['soal'] !!}</svg>{{ $careerTotal }} pilihan peran</li>
-                <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['menit'] !!}</svg>Soal sesuai peran</li>
-                <li><svg viewBox="0 0 24 24" aria-hidden="true">{!! $scFacts['server'] !!}</svg>Dinilai di server</li>
-            </ul>
-            <a href="{{ route('exam.index') }}#karier" class="btn-primary sc-btn">Pilih peran</a>
-        </article>
+        @unless ($scEn)
+            {!! $scCareerCard !!}
+        @endunless
     </div>
+
+    @if ($scEn)
+        <style>
+            /* Pengunjung luar Indonesia: Jalur Karier jadi sorotan utama; seleksi khusus Indonesia dikecilkan. */
+            .sc-grid.is-intl { margin-top: 1.8rem; }
+            .sc-grid.is-intl .sc-card-career { box-shadow: 0 24px 40px -26px rgb(27 38 56 / .7); }
+            .sc-intl-note { display: none; margin: .4rem 0 -.2rem; font-size: .8rem; font-weight: 800; letter-spacing: .02em; color: var(--color-graphite-600, #4a5a73); }
+            .sc-intl-note span { font-weight: 600; color: var(--color-graphite-500, #667794); }
+            .sc-local { position: relative; padding: 1.05rem 1rem 1rem; opacity: .86; }
+            .sc-local .sc-ic { width: 2.4rem; height: 2.4rem; }
+            .sc-local .sc-ic svg { width: 1.4rem; height: 1.4rem; }
+            .sc-local h3 { margin-top: .7rem; font-size: 1.05rem; }
+            .sc-local .sc-desc { -webkit-line-clamp: 2 !important; font-size: .8rem; }
+            .sc-local .sc-facts { margin: .8rem 0 1rem; padding-top: .8rem; font-size: .78rem; }
+            .sc-local .sc-btn { padding: .6rem .9rem; font-size: .85rem; }
+            .sc-only { position: absolute; top: .8rem; right: .8rem; padding: .15rem .55rem; border-radius: 99px; background: var(--color-surface, #f3f5f8); font-size: .66rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--color-graphite-500, #667794); }
+            @media (min-width: 640px) {
+                .sc-grid.is-intl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+                .sc-grid.is-intl .sc-card-career, .sc-grid.is-intl .sc-intl-note { grid-column: 1 / -1; }
+                .sc-grid.is-intl .sc-intl-note { display: block; }
+            }
+            @media (min-width: 1100px) {
+                .sc-grid.is-intl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+                .sc-grid.is-intl .sc-card-career { display: grid; grid-template-columns: auto 1fr minmax(15rem, 18rem); grid-template-areas: "ic h3 facts" "ic desc facts" "ic btn facts"; align-items: center; column-gap: 1.8rem; padding: 1.8rem 2rem; }
+                .sc-grid.is-intl .sc-card-career .sc-ic { grid-area: ic; width: 4.2rem; height: 4.2rem; }
+                .sc-grid.is-intl .sc-card-career .sc-ic svg { width: 2.4rem; height: 2.4rem; }
+                .sc-grid.is-intl .sc-card-career h3 { grid-area: h3; margin-top: 0; font-size: 1.75rem; }
+                .sc-grid.is-intl .sc-card-career .sc-desc { grid-area: desc; max-width: 34rem; font-size: .98rem; }
+                .sc-grid.is-intl .sc-card-career .sc-facts { grid-area: facts; margin: 0; padding: 0 0 0 1.8rem; border-top: 0; border-left: 1px dashed rgb(255 255 255 / .25); }
+                .sc-grid.is-intl .sc-card-career .sc-btn { grid-area: btn; width: auto; justify-self: start; margin-top: .9rem; padding: .9rem 2rem; }
+            }
+            @media (max-width: 639px) { .sc-local { opacity: 1; } }
+        </style>
+    @endif
 @endif
 

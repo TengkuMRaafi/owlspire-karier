@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\Route;
 
 // Beranda
 Route::get('/', HomeController::class)->name('home');
+// Saklar bahasa tampilan (id/en/auto)
+Route::get('/bahasa/{lang}', \App\Http\Controllers\LanguageController::class)->whereIn('lang', ['id', 'en', 'auto'])->name('lang.set');
 
 // Akun
 Route::get('/dashboard', [AccountsController::class, 'index'])->middleware('auth')->name('dashboard.index');

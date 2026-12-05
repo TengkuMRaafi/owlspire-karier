@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ \App\Support\UiLang::current() }}">
 <head>
     @include('layouts.head')
     <title>@yield('title', 'Beranda') | {{ config('platform.brand.name') }}</title>
@@ -42,6 +42,7 @@
             </div>
 
             <div class="ml-auto flex items-center gap-2 md:ml-0">
+                <x-lang-switch />
                 @auth
                     @if (auth()->user()->isAdmin())
                         <a href="{{ route('admin.dashboard') }}" class="hidden rounded-lg px-3 py-2 text-sm font-bold text-accent-300 hover:text-white md:inline-block">Panel admin</a>

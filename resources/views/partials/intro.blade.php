@@ -53,6 +53,18 @@
             'Skor kesiapan itu tidak bohong.',
         ],
     ];
+
+    // Bahasa Inggris: teks intro dipecah per kata di bawah, jadi diterjemahkan di sini (bukan setelah render).
+    if (\App\Support\UiLang::isEn()) {
+        $tr = fn ($t) => \App\Support\PhraseTranslator::translate((string) $t);
+        $introSlides = array_map(fn ($sl) => array_merge($sl, [
+            'tag' => $tr($sl['tag']), 'title' => $tr($sl['title']), 'text' => $tr($sl['text']), 'points' => array_map($tr, $sl['points']),
+        ]), $introSlides);
+        $introChat = [
+            'slides' => array_map(fn ($row) => array_map($tr, $row), $introChat['slides']),
+            'quips' => array_map($tr, $introChat['quips']),
+        ];
+    }
 @endphp
 
 <div id="intro" class="intro" data-s="0" role="dialog" aria-modal="true" aria-label="Perkenalan {{ $brand }}">

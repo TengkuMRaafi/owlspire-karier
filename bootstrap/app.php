@@ -43,7 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         // Urutan: akun ditangguhkan dikeluarkan dulu, lalu wajib ganti sandi, lalu mode pemeliharaan dari pengaturan admin.
         $middleware->web(append: [
-            SecureResponse::class, \App\Http\Middleware\AdminBukanMember::class,
+            SecureResponse::class, \App\Http\Middleware\SetLocale::class, \App\Http\Middleware\AdminBukanMember::class,
             EnsureNotSuspended::class, ForcePasswordChange::class, MaintenanceMode::class,
             \App\Http\Middleware\TrackPageView::class,
         ]);
