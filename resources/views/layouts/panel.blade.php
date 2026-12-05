@@ -4,7 +4,7 @@
     isi menu ada di config/panel.php; semua gaya ada di resources/css/layouts/panel.css.
 --}}
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ \App\Support\UiLang::current() }}">
 <head>
     @include('layouts.head')
     {{-- Perataan teks di dalam panel (admin, staf, pengguna): baris dipatahkan lebih rapi (tanpa kata sendirian di baris akhir dan tanpa ujung kanan yang menjorok jauh). Tetap rata kiri, bukan justify. --}}
@@ -103,6 +103,7 @@
                 </button>
 
                 <div class="pn-tools">
+                    <x-lang-switch variant="light" />
                     <button type="button" class="pn-tool" data-theme-toggle aria-pressed="false" aria-label="Ganti tema terang atau gelap" title="Tema">
                         <x-icon name="moon" class="pn-theme-moon" />
                         <x-icon name="sun" class="pn-theme-sun" />

@@ -30,6 +30,34 @@ class PhraseTranslator
             $html = preg_replace_callback('/(>\s*)('.$alt.')(\s*<)/u', fn ($m) => $m[1].$words[$m[2]].$m[3], $html) ?? $html;
         }
 
+        // Pesan dinamis yang memuat nama/nomor (dikerjakan setelah kamus, jadi pesan statis sudah terterjemah).
+        $n = '([^<>\n]{1,80}?)';
+        $g = '([^<>\n.]{1,60}?)';
+        $rules = [
+            "/Akun $n ditangguhkan dan dikeluarkan dari semua perangkat\\./u" => 'Account $1 suspended and logged out of all devices.',
+            "/Akun $n dihapus\\./u" => 'Account $1 deleted.',
+            "/Akun $n diperbarui\\./u" => 'Account $1 updated.',
+            "/Penangguhan $n dicabut\\./u" => 'Suspension of $1 lifted.',
+            "/Karier $n dihapus\\./u" => 'Career $1 deleted.',
+            "/Skill $n dihapus\\./u" => 'Skill $1 deleted.',
+            "/Skill $n diperbarui\\./u" => 'Skill $1 updated.',
+            "/Skill $n ditambahkan\\./u" => 'Skill $1 added.',
+            "/Pesanan $n dilunasi dan tiket sudah diberikan\\./u" => 'Order $1 paid and the ticket has been given.',
+            "/Pesanan $n ditolak\\./u" => 'Order $1 rejected.',
+            "/Tiket simulasi diberikan kepada $n\\./u" => 'Simulation ticket given to $1.',
+            "/Kamu masuk sebagai $n\\. Pakai tombol di atas halaman untuk kembali\\./u" => 'You are logged in as $1. Use the button at the top of the page to go back.',
+            "/$n dijadikan karier targetmu\\. Skor kesiapan muncul di dashboard\\./u" => '$1 is now your target career. The readiness score appears on the dashboard.',
+            "/Email tes dikirim ke $n\\. Cek inbox \\(dan folder spam\\)\\./u" => 'Test email sent to $1. Check your inbox (and spam folder).',
+            '/Aksi diterapkan ke (\\d+) akun/u' => 'Action applied to $1 accounts',
+            '/Broadcast masuk antrean: (\\d+) email dikirim bertahap\\./u' => 'Broadcast queued: $1 emails are sent gradually.',
+            "/Paket $n diperbarui\\. Harga baru berlaku untuk pesanan berikutnya\\./u" => 'Plan $1 updated. The new price applies to the next orders.',
+            "/Pemakaian harian $n direset\\. Jatah Asisten AI, Wawancara AI, dan Analisis CV terisi penuh lagi\\./u" => 'Daily usage of $1 reset. AI Assistant, AI Interview, and CV Analysis quotas are full again.',
+            "/Link verifikasi baru sudah dikirim ke $n\\./u" => 'A new verification link has been sent to $1.',
+            "/$g dihapus\\./u" => '$1 deleted.',
+            "/$g diperbarui\\./u" => '$1 updated.',
+        ];
+        $html = preg_replace(array_keys($rules), array_values($rules), $html) ?? $html;
+
         // Teks berangka (angkanya dinamis, jadi tidak bisa jadi kunci kamus).
         return preg_replace(
             ['/dari ([\d.,]+) penilaian/u', '/\+(\d+) minggu ini/u', '/sisa (\d+) materi/u', '/(\d+) lowongan\b/u'],

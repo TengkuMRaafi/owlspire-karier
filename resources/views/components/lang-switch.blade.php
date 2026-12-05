@@ -1,3 +1,4 @@
+@props(['variant' => 'dark'])
 {{-- Saklar bahasa di navbar: Indonesia / English / Otomatis (mengikuti wilayah pengunjung). Gaya ditulis inline supaya langsung jalan tanpa build ulang. --}}
 @php
     $en = \App\Support\UiLang::isEn();
@@ -8,7 +9,7 @@
         ['auto', $en ? 'Automatic (by region)' : 'Otomatis (sesuai wilayah)', null],
     ];
 @endphp
-<details class="ls" data-lang-switch>
+<details @class(['ls', 'ls-light' => $variant === 'light']) data-lang-switch>
     <summary class="ls-btn" aria-label="{{ $en ? 'Language' : 'Bahasa' }}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>
         <span>{{ $en ? 'EN' : 'ID' }}</span>
@@ -38,6 +39,15 @@
         .ls-it { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem .75rem; border-radius: .6rem; font-size: .86rem; font-weight: 700; color: var(--color-graphite-700, #33415a); }
         .ls-it:hover { background: var(--color-surface, #f3f5f8); }
         .ls-it.is-on { color: var(--color-accent-700, #2f58b3); background: var(--color-accent-50, #eef4fd); }
+        .nav-cta { white-space: nowrap; flex-shrink: 0; }
+        .nav-burger { flex-shrink: 0; }
+        @media (max-width: 480px) {
+            .ls-btn { padding: .4rem .5rem; gap: .25rem; }
+            .ls-btn .ls-chev { display: none; }
+            .nav-cta { padding: .5rem .8rem; font-size: .82rem; }
+        }
+        .ls-light .ls-btn { color: var(--color-graphite-700, #33415a); border-color: var(--color-graphite-200, #e2e6ec); }
+        .ls-light .ls-btn:hover, .ls-light[open] .ls-btn { background: var(--color-surface, #f3f5f8); border-color: var(--color-graphite-300, #c5cfde); }
         .ls-it svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     </style>
     <script>

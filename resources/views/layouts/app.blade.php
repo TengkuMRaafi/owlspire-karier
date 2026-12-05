@@ -57,7 +57,7 @@
                     </form>
                 @else
                     <a href="{{ $loginUrl }}" class="hidden rounded-lg px-3 py-2 text-sm font-semibold text-graphite-100 hover:text-white md:inline-block">Masuk</a>
-                    <a href="{{ $registerUrl }}" class="btn-primary">Daftar</a>
+                    <a href="{{ $registerUrl }}" class="btn-primary nav-cta">Daftar</a>
                 @endauth
 
                 {{-- HP: menu jadi dropdown (Beranda, Belajar, Lowongan, akun) --}}

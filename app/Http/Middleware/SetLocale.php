@@ -28,6 +28,10 @@ class SetLocale
         $request->attributes->set('ui_lang', $lang);
         $request->attributes->set('ui_lang_manual', $manual);
         View::share('uiLang', $lang);
+        // Mode Inggris: pesan validasi, tanggal, dan teks bawaan framework ikut berbahasa Inggris (lang/en bawaan framework).
+        if ($lang === 'en') {
+            app()->setLocale('en');
+        }
 
         $response = $next($request);
 
@@ -81,7 +85,7 @@ class SetLocale
     private function translatable(Request $request, Response $response): bool
     {
         return $response->getStatusCode() === 200
-            && ! $request->is('admin', 'admin/*', 'api/*', 'up')
+            && ! $request->is('api/*', 'up')
             && str_contains((string) $response->headers->get('Content-Type'), 'text/html')
             && ! $response instanceof \Symfony\Component\HttpFoundation\StreamedResponse
             && ! $response instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse;
