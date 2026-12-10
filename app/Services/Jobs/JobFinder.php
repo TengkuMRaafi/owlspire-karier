@@ -56,7 +56,7 @@ class JobFinder
             }
             $log("Mengambil dari {$adapter->label()}...", (int) (5 + 35 * $n / $total));
             try {
-                $got = $adapter->fetch($p);
+                $got = $this->withinWindow($adapter->fetch($p), (int) ($p['hours'] ?? 0));
                 if ($p['kind'] === 'magang' && in_array($key, self::GLOBAL_FEEDS, true)) {
                     $got = array_values(array_filter($got, fn ($j) => $this->isIntern($j)));
                 }
@@ -97,6 +97,28 @@ class JobFinder
         usort($results, fn ($a, $b) => $b['match'] <=> $a['match']);
 
         return $results;
+    }
+
+    /**
+     * Pilihan "Diposting" (24 jam / 7 hari / 30 hari) hanya dipakai LinkedIn dan JSearch di sisi server;
+     * sumber lain (Jobicy, RemoteOK, Arbeitnow, Jooble) mengembalikan semua lowongan terbaru tanpa melihat pilihan itu.
+     * Di sini hasilnya disaring juga menurut tanggal posting. Lowongan tanpa tanggal tetap dipertahankan.
+     *
+     * @param array<int, array<string, mixed>> $jobs
+     * @return array<int, array<string, mixed>>
+     */
+    private function withinWindow(array $jobs, int $hours): array
+    {
+        if ($hours <= 0) {
+            return $jobs;
+        }
+        $cutoff = strtotime(gmdate('Y-m-d').' 00:00:00 UTC') - (max(1, (int) ceil($hours / 24)) * 86400);
+
+        return array_values(array_filter($jobs, function ($j) use ($cutoff) {
+            $ts = strtotime((string) ($j['posted'] ?? ''));
+
+            return $ts === false || $ts >= $cutoff;
+        }));
     }
 
     private function add(array &$seen, array $j): void
