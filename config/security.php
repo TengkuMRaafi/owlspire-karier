@@ -12,4 +12,7 @@ return [
     'login_max_attempts' => (int) env('SECURITY_LOGIN_MAX_ATTEMPTS', 5),          // per email + IP
     'login_max_attempts_email' => (int) env('SECURITY_LOGIN_MAX_ATTEMPTS_EMAIL', 12), // per email dari IP mana pun
     'login_lock_minutes' => (int) env('SECURITY_LOGIN_LOCK_MINUTES', 15),
+
+    // Domain yang boleh menampilkan landing page di iframe, pisahkan dengan koma.
+    'embed_origins' => env('EMBED_ORIGINS', ''),
 ];

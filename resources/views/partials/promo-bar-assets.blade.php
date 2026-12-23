@@ -298,6 +298,7 @@
 
         // Di landing page, popup menunggu sampai intro selesai (html.intro-lock hilang).
         function go() {
+            if (window.self !== window.top) return; // tanpa popup di preview iframe
             if (!root.classList.contains('intro-lock')) { open(); return; }
             var mo = new MutationObserver(function () {
                 if (!root.classList.contains('intro-lock')) { mo.disconnect(); setTimeout(open, 600); }

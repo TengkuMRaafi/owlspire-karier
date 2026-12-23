@@ -25,6 +25,17 @@ class SecureResponse
             $headers->set('Content-Security-Policy', $this->csp());
         }
 
+        // Hanya landing page yang boleh tampil di iframe portofolio. Halaman lain tetap dikunci.
+        $embedders = trim((string) config('security.embed_origins'));
+        if ($embedders !== '' && $request->is('/')) {
+            $headers->remove('X-Frame-Options');
+            $ancestors = "frame-ancestors 'self' ".str_replace(',', ' ', $embedders);
+            $csp = config('security.csp')
+                ? str_replace("frame-ancestors 'self'", $ancestors, $this->csp())
+                : $ancestors;
+            $headers->set('Content-Security-Policy', $csp);
+        }
+
         // Halaman untuk pengguna masuk, ruang/hasil ujian, tagihan, dan form Masuk/Daftar tidak boleh disimpan cache browser.
         $sensitive = $request->user() || $request->routeIs('exam.*', 'billing.*', 'login', 'register');
         if ($sensitive && ! $response instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse) {

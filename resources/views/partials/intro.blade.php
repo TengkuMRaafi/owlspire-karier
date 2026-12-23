@@ -207,7 +207,8 @@
             if (/[?&]intro=1\b/.test(location.search)) localStorage.removeItem('owlspire_intro_seen');
             seen = localStorage.getItem('owlspire_intro_seen') === '1';
         } catch (e) {}
-        if (seen) { el.remove(); return; }
+        // Di dalam iframe (preview portofolio) langsung tampilkan landing page.
+        if (seen || window.self !== window.top) { el.remove(); return; }
         document.documentElement.classList.add('intro-lock');
 
         var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
